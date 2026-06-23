@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JamuEdu Pro - Simulasi SMK</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #111827; 
+            color: #2d3748;
+            overflow: hidden; 
+            touch-action: none; 
+        }
+
+        .bg-jamu { background-color: #f59e0b; }
+        .text-jamu { color: #f59e0b; }
+        .border-jamu { border-color: #f59e0b; }
+
+        .screen {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            transform: translateY(15px) scale(0.98);
+            overflow-y: auto;
+            overflow-x: hidden;
+            will-change: opacity, transform; /* GPU Optimization */
+        }
+        .screen.active {
+            display: flex;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .flip-card {
+            perspective: 1000px;
+            cursor: pointer;
+            height: 180px;
+        }
+        .flip-card-inner {
+            position: relative;
+            width: 100%; height: 100%;
+            transition: transform 0.5s ease;
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back {
+            position: absolute;
+            width: 100%; height: 100%;
+            backface-visibility: hidden;
+            border-radius: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1.5rem;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+        .flip-card-front { background: rgba(255, 255, 255, 0.8); }
+        .flip-card-back { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; transform: rotateY(180deg); border: none; }
+
+        @keyframes boiling {
+            0% { transform: scale(1) translate3d(0,0,0); }
+            50% { transform: scale(1.03) translate3d(0,-4px,0); }
+            100% { transform: scale(1) translate3d(0,0,0); }
+        }
+        .pot-boiling { animation: boiling 0.6s infinite alternate ease-in-out; will-change: transform; }
+
+        @keyframes float {
+            0%, 100% { transform: translate3d(0,0,0) rotate(0deg); }
+            50% { transform: translate3d(0,-12px,0) rotate(2deg); }
+        }
+        .avatar-float { animation: float 4s ease-in-out infinite; will-change: transform; }
+
+        /* OPTIMIZATION: Removed expensive filter: blur(). Used radial-gradient instead */
+        .bg-blob {
+            position: absolute;
+            border-radius: 50%;
+            z-index: 0;
+            animation: blob-float 15s ease-in-out infinite alternate;
+            pointer-events: none;
+            will-change: transform;
+        }
+        .blob-teal { background: radial-gradient(circle, rgba(94,234,212,0.4) 0%, rgba(94,234,212,0) 70%); }
+        .blob-amber { background: radial-gradient(circle, rgba(253,230,138,0.4) 0%, rgba(253,230,138,0) 70%); }
+        .blob-emerald { background: radial-gradient(circle, rgba(167,243,208,0.4) 0%, rgba(167,243,208,0) 70%); }
+
+        @keyframes blob-float {
+            0% { transform: translate3d(0px, 0px, 0) scale(1); }
+            33% { transform: translate3d(40px, -60px, 0) scale(1.1); }
+            66% { transform: translate3d(-30px, 30px, 0) scale(0.9); }
+            100% { transform: translate3d(0px, 0px, 0) scale(1); }
+        }
+
+        .draggable-item {
+            cursor: grab;
+            user-select: none;
+            touch-action: none;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            z-index: 10;
+        }
+        .draggable-item:hover {
+            transform: scale(1.05) translate3d(0,-5px,0);
+            box-shadow: 0 10px 15px -5px rgba(20, 184, 166, 0.15);
+        }
+        .draggable-item:active { cursor: grabbing; transform: scale(1.1); }
+        
+        /* OPTIMIZATION: dragging clone relies purely on transform3d, left/top are fixed at 0 */
+        .dragging {
+            position: fixed !important;
+            top: 0; left: 0;
+            z-index: 1000 !important;
+            pointer-events: none; 
+            will-change: transform;
+        }
+        
+        .pot-receiver {
+            transition: transform 0.3s ease, filter 0.3s ease;
+        }
+        .pot-receiver.drag-over {
+            transform: scale(1.1);
+            filter: drop-shadow(0 0 15px rgba(245, 158, 11, 0.5));
+        }
+
+        /* OPTIMIZATION: Reduced blur values and layer counts */
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+
+        .ratio-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: calc(100vh * (16 / 9));
+            max-height: calc(100vw * (9 / 16));
+            aspect-ratio: 16 / 9;
+            margin: auto;
+            background-color: #f0fdf4; 
+            overflow: hidden;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        @media (min-width: 640px) {
+            .ratio-wrapper { border-radius: 1.5rem; }
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex items-center justify-center p-0 sm:p-4">
+
+    <!-- 16:9 CONTAINER WRAPPER -->
+    <div class="ratio-wrapper relative">
+
+        <!-- Latar Belakang Ambient Universal (Optimized) -->
+        <div class="bg-blob blob-teal w-[40rem] h-[40rem] top-[-15%] left-[-15%]"></div>
+        <div class="bg-blob blob-amber w-[50rem] h-[50rem] bottom-[-25%] right-[-15%]" style="animation-delay: -5s;"></div>
+        <div class="bg-blob blob-emerald w-[30rem] h-[30rem] top-[30%] left-[30%]" style="animation-delay: -10s;"></div>
+
+        <!-- SCREEN 1: HOME -->
+        <div id="screen-home" class="screen active flex-col items-center justify-center p-6 text-center z-10">
+            <div class="z-10 glass p-10 rounded-[3rem] shadow-[0_10px_30px_rgba(20,184,166,0.1)] max-w-2xl w-full relative overflow-hidden border border-white/80">
+                <div class="w-24 h-24 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full mx-auto flex items-center justify-center mb-6 shadow-lg shadow-amber-500/20 relative z-10">
+                    <i class="fas fa-flask text-4xl text-white"></i>
+                </div>
+                <h1 class="text-6xl font-extrabold text-gray-800 mb-4 tracking-tight relative z-10">Jamu<span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-500">Pro</span></h1>
+                <div class="inline-block bg-teal-100 text-teal-800 text-sm font-bold px-5 py-2 rounded-full mb-6 shadow-sm border border-teal-200 relative z-10">SMK FASE F</div>
+                <p class="text-gray-600 mb-10 text-lg leading-relaxed max-w-lg mx-auto font-medium relative z-10">Simulasi komprehensif meracik, menganalisis keluhan, hingga menghitung harga jual jamu nusantara secara interaktif.</p>
+                
+                <button onclick="navigate('screen-menu')" class="bg-gradient-to-r from-teal-500 to-emerald-500 text-white font-bold py-4 px-10 rounded-[2rem] mx-auto text-xl flex items-center justify-center gap-3 hover:scale-105 shadow-md transition-all duration-200 w-64 relative z-10">
+                    Mulai Belajar <i class="fas fa-arrow-right"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 2: MAIN MENU -->
+        <div id="screen-menu" class="screen flex-col w-full h-full bg-slate-50/80 z-10">
+            <div class="glass border-b border-white p-5 flex items-center gap-4 shadow-sm z-20">
+                <button onclick="navigate('screen-home')" class="w-12 h-12 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:bg-gray-50 text-teal-600 shadow-sm transition"><i class="fas fa-home text-lg"></i></button>
+                <div>
+                    <h2 class="text-2xl font-extrabold text-gray-800">Menu Utama</h2>
+                    <p class="text-teal-600 font-medium text-sm">Pilih mode pembelajaran interaktif</p>
+                </div>
+            </div>
+            
+            <div class="p-10 flex-1 grid grid-cols-3 gap-8 items-center h-full relative z-10">
+                <!-- Ensiklopedia -->
+                <button onclick="navigate('screen-ingredients')" class="bg-white/80 border border-white p-8 rounded-[2.5rem] flex flex-col items-center gap-6 hover:-translate-y-2 hover:bg-white transition-all duration-200 text-center group h-full justify-center shadow-md">
+                    <div class="w-28 h-28 bg-blue-50 rounded-full flex items-center justify-center text-blue-500 group-hover:bg-blue-500 group-hover:text-white transition-all duration-200 shadow-sm">
+                        <i class="fas fa-book-open text-5xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-2xl text-gray-800 mb-2 group-hover:text-blue-600 transition-colors">Ensiklopedia</h3>
+                        <p class="text-sm text-gray-500 font-medium leading-relaxed">Pelajari khasiat, manfaat, & modal dasar tiap bahan.</p>
+                    </div>
+                </button>
+
+                <!-- Mode Klinik (Case Study) -->
+                <button onclick="startKlinikMode()" class="bg-white/80 border border-white p-8 rounded-[2.5rem] flex flex-col items-center gap-6 hover:-translate-y-2 hover:bg-white transition-all duration-200 text-center group h-full justify-center shadow-md">
+                    <div class="w-28 h-28 bg-amber-50 rounded-full flex items-center justify-center text-amber-500 group-hover:bg-amber-500 group-hover:text-white transition-all duration-200 shadow-sm">
+                        <i class="fas fa-user-nurse text-5xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-2xl text-gray-800 mb-2 group-hover:text-amber-600 transition-colors">Klinik Jamu</h3>
+                        <p class="text-sm text-gray-500 font-medium leading-relaxed">Analisis keluhan pasien & racik resep yang tepat sasaran.</p>
+                    </div>
+                </button>
+
+                <!-- Mode Eksperimen (Sandbox) -->
+                <button onclick="startSandboxMode()" class="bg-white/80 border border-white p-8 rounded-[2.5rem] flex flex-col items-center gap-6 hover:-translate-y-2 hover:bg-white transition-all duration-200 text-center group h-full justify-center shadow-md">
+                    <div class="w-28 h-28 bg-emerald-50 rounded-full flex items-center justify-center text-emerald-500 group-hover:bg-emerald-500 group-hover:text-white transition-all duration-200 shadow-sm">
+                        <i class="fas fa-flask-vial text-5xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-2xl text-gray-800 mb-2 group-hover:text-emerald-600 transition-colors">Lab Eksperimen</h3>
+                        <p class="text-sm text-gray-500 font-medium leading-relaxed">Kebebasan meracik untuk temukan resep rahasia jamu.</p>
+                    </div>
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: ENSIKLOPEDIA -->
+        <div id="screen-ingredients" class="screen flex-col w-full h-full bg-slate-50 z-10">
+            <div class="glass border-b border-white p-4 flex items-center gap-4 shadow-sm z-20 sticky top-0">
+                <button onclick="navigate('screen-menu')" class="w-10 h-10 rounded-full bg-white border border-gray-200 flex items-center justify-center text-gray-600 hover:bg-gray-50 transition-all"><i class="fas fa-arrow-left"></i></button>
+                <h2 class="text-xl font-extrabold text-gray-800">Ensiklopedia Bahan Nusantara</h2>
+            </div>
+            
+            <div class="p-8 flex-1 overflow-y-auto z-10 relative">
+                <div class="bg-blue-50 border border-blue-100 text-blue-800 p-5 rounded-2xl text-sm mb-8 flex gap-4 items-center w-full shadow-sm">
+                    <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
+                        <i class="fas fa-lightbulb text-xl text-blue-600"></i>
+                    </div>
+                    <p class="text-base font-medium">Ketuk kartu bahan di bawah untuk membalik dan melihat detail khasiat serta Harga Pokok Penjualan (HPP) per porsinya.</p>
+                </div>
+                <div class="grid grid-cols-4 gap-6 pb-10" id="ingredients-grid">
+                    <!-- Generated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 4: KLINIK INTRO (STUDI KASUS) -->
+        <div id="screen-klinik-intro" class="screen flex-col w-full h-full bg-slate-900 text-white z-20">
+            <!-- Optimized blob -->
+            <div class="bg-blob blob-emerald w-[50rem] h-[50rem] -top-20 -left-20 opacity-30"></div>
+            
+            <div class="p-6 flex items-center gap-4 border-b border-white/10 z-10">
+                <button onclick="navigate('screen-menu')" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors"><i class="fas fa-times text-xl"></i></button>
+                <h2 class="text-xl font-extrabold tracking-wide">Klinik Jamu <span class="font-normal text-teal-300">| Sesi Konsultasi</span></h2>
+            </div>
+            
+            <div class="flex-1 p-10 flex flex-row items-center justify-center gap-12 h-full z-10 relative">
+                <div class="flex flex-col items-center w-1/3">
+                    <div id="customer-avatar" class="text-[8rem] mb-6 avatar-float bg-gray-800 w-56 h-56 rounded-full flex items-center justify-center border-4 border-emerald-400/50 shadow-lg">👨</div>
+                    <h3 id="customer-name" class="text-3xl font-extrabold mb-2 text-emerald-300 text-center">Pak Budi</h3>
+                </div>
+                
+                <div class="w-2/3 flex flex-col justify-center">
+                    <div class="bg-gray-800 border border-gray-700 p-8 rounded-[2rem] relative w-full mb-8 shadow-xl">
+                        <div class="absolute top-1/2 -left-5 transform -translate-y-1/2 w-0 h-0 border-t-[15px] border-b-[15px] border-r-[20px] border-transparent border-r-gray-800"></div>
+                        <p id="customer-problem" class="text-gray-100 font-medium text-2xl leading-relaxed italic">"Badan saya pegal linu dan kurang nafsu makan akhir-akhir ini."</p>
+                    </div>
+                    
+                    <div class="flex gap-6 items-stretch">
+                        <div class="flex-1 bg-gray-900 rounded-2xl p-6 text-left border border-gray-700 shadow-inner">
+                            <h4 class="font-extrabold text-sm text-emerald-400 mb-3 uppercase tracking-widest flex items-center"><i class="fas fa-clipboard-list mr-2"></i>Misi Anda:</h4>
+                            <ul class="text-base text-gray-300 space-y-2 font-medium">
+                                <li class="flex items-center"><i class="fas fa-check-circle text-teal-500 mr-2 text-sm"></i> Analisis keluhan pasien.</li>
+                                <li class="flex items-center"><i class="fas fa-check-circle text-teal-500 mr-2 text-sm"></i> Temukan 3 racikan yang tepat.</li>
+                                <li class="flex items-center"><i class="fas fa-stopwatch text-amber-400 mr-2 text-sm"></i> Racik sebelum waktu habis!</li>
+                            </ul>
+                        </div>
+                        <button onclick="enterLabFromKlinik()" class="w-64 bg-emerald-500 text-white font-extrabold rounded-2xl text-xl shadow-lg hover:bg-emerald-600 transition-colors flex items-center justify-center gap-3">
+                            Mulai Meracik <i class="fas fa-play"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 5: LAB / DAPUR (DRAG & DROP) -->
+        <div id="screen-lab" class="screen flex-col w-full h-full bg-amber-50 z-10">
+            <div class="bg-white border-b border-gray-200 p-4 flex items-center justify-between shadow-sm z-20">
+                <div class="flex items-center gap-4">
+                    <button onclick="navigate('screen-menu')" class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center text-gray-600 hover:bg-gray-200 transition-all"><i class="fas fa-times"></i></button>
+                    <div>
+                        <h2 id="lab-title" class="text-xl font-extrabold text-gray-800">Lab Jamu Interaktif</h2>
+                        <p id="lab-subtitle" class="text-sm text-amber-600 font-medium">Seret 3 Bahan ke dalam panci</p>
+                    </div>
+                </div>
+                
+                <div id="klinik-reminder" class="bg-teal-50 border border-teal-200 text-teal-900 px-6 py-2.5 rounded-full text-sm font-medium hidden items-center">
+                    <span class="opacity-75 mr-2"><i class="fas fa-user-tag mr-1"></i>Keluhan:</span> <span id="klinik-reminder-text" class="font-bold italic">"Pegal linu & kurang nafsu makan"</span>
+                </div>
+
+                <div id="timer-container" class="bg-gray-900 text-white px-5 py-2.5 rounded-xl font-mono font-bold text-xl hidden items-center gap-3 shadow-sm">
+                    <i class="fas fa-stopwatch text-amber-400"></i> <span id="timer-text">60</span><span class="text-gray-400 text-sm">s</span>
+                </div>
+            </div>
+
+            <div class="flex-1 flex flex-row h-full overflow-hidden z-10">
+                <div class="flex-[3] flex flex-col items-center justify-center p-6 relative">
+                    <div class="flex gap-4 mb-10 z-10" id="pot-slots">
+                        <div class="w-16 h-16 rounded-full border-2 border-dashed border-amber-300 bg-white/50 flex items-center justify-center text-amber-500/50 text-lg font-extrabold" id="slot-1">1</div>
+                        <div class="w-16 h-16 rounded-full border-2 border-dashed border-amber-300 bg-white/50 flex items-center justify-center text-amber-500/50 text-lg font-extrabold" id="slot-2">2</div>
+                        <div class="w-16 h-16 rounded-full border-2 border-dashed border-amber-300 bg-white/50 flex items-center justify-center text-amber-500/50 text-lg font-extrabold" id="slot-3">3</div>
+                    </div>
+
+                    <div id="pot-receiver" class="pot-receiver relative w-80 h-64 flex items-end justify-center rounded-[3rem] p-4 z-10">
+                        <div id="pot-liquid" class="absolute bottom-8 w-60 h-12 bg-teal-100 rounded-[100%] opacity-60 transition-colors duration-700 blur-sm"></div>
+                        <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23475569'><path d='M21 10H3a2 2 0 00-2 2v2a4 4 0 004 4h14a4 4 0 004-4v-2a2 2 0 00-2-2zm-2 6H5a2 2 0 01-2-2v-1h18v1a2 2 0 01-2 2z'/><path d='M19 8V6a3 3 0 00-3-3H8a3 3 0 00-3 3v2H3v2h18V8h-2zm-2 0H7V6a1 1 0 011-1h8a1 1 0 011 1v2z'/></svg>" class="w-full h-full z-10 pointer-events-none drop-shadow-[0_15px_15px_rgba(0,0,0,0.1)]" alt="Panci">
+                        <div class="absolute inset-0 z-20 flex items-center justify-center pointer-events-none mt-12">
+                            <span class="bg-black/60 text-white/90 text-sm px-5 py-2 rounded-full font-extrabold tracking-widest uppercase">AREA REBUSAN</span>
+                        </div>
+                    </div>
+
+                    <button id="btn-rebus" onclick="processBoil()" class="mt-12 bg-gray-200 text-gray-400 font-extrabold py-4 px-12 rounded-full cursor-not-allowed transition-all flex items-center gap-3 text-lg z-10" disabled>
+                        <i class="fas fa-fire"></i> Mulai Merebus
+                    </button>
+                </div>
+
+                <div class="flex-[2] bg-white border-l border-gray-100 shadow-[-10px_0_20px_rgba(0,0,0,0.02)] flex flex-col h-full z-20 relative">
+                    <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50">
+                        <p class="text-lg font-extrabold text-gray-800 flex items-center"><i class="fas fa-box-open mr-3 text-amber-500 text-2xl"></i> Laci Bahan</p>
+                        <button onclick="resetPot()" class="text-sm text-red-500 font-bold bg-red-50 hover:bg-red-100 px-4 py-2 rounded-xl transition-colors"><i class="fas fa-undo-alt mr-1"></i>Reset</button>
+                    </div>
+                    
+                    <div class="p-6 overflow-y-auto flex-1">
+                        <div class="grid grid-cols-2 gap-5" id="draggable-ingredients">
+                            <!-- Generated via JS -->
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Result Overlay -->
+            <div id="lab-result-overlay" class="absolute inset-0 bg-gray-900/90 z-50 flex flex-col items-center justify-center p-6 hidden">
+                <div id="lab-result-icon" class="w-36 h-36 rounded-full flex items-center justify-center text-[5rem] mb-8 shadow-lg bg-white"></div>
+                <h2 id="lab-result-title" class="text-6xl font-extrabold text-white mb-5 text-center tracking-tight">Hasil Racikan</h2>
+                <p id="lab-result-desc" class="text-center text-gray-200 mb-12 text-2xl max-w-2xl font-medium leading-relaxed">Deskripsi...</p>
+                <div id="lab-action-buttons" class="w-full max-w-xl flex gap-5"></div>
+            </div>
+        </div>
+
+        <!-- SCREEN 6: WIRAUSAHA (PACKAGING & PRICING) -->
+        <div id="screen-wirausaha" class="screen flex-col w-full h-full bg-indigo-50 z-10">
+            <div class="bg-indigo-900 text-white p-6 flex items-center gap-4 shadow-md z-20">
+                <div class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center"><i class="fas fa-store text-amber-400"></i></div>
+                <div>
+                    <h2 class="text-2xl font-extrabold">Simulasi Wirausaha</h2>
+                    <p class="text-indigo-200 text-sm font-medium">Pengemasan & Penetapan Harga Jual</p>
+                </div>
+            </div>
+
+            <div class="flex-1 p-8 grid grid-cols-2 gap-8 h-full overflow-y-auto z-10">
+                <div class="flex flex-col gap-6">
+                    <div class="bg-white p-7 rounded-[2rem] shadow-sm border border-gray-100">
+                        <h3 class="font-extrabold text-xl text-gray-800 border-b border-gray-100 pb-4 mb-5 flex items-center"><i class="fas fa-chart-pie mr-3 text-indigo-500 text-2xl"></i> Laporan Produksi</h3>
+                        <div class="flex justify-between items-center text-lg mb-3">
+                            <span class="text-gray-500 font-medium">Nama Produk:</span>
+                            <span id="biz-product-name" class="font-extrabold text-indigo-600 bg-indigo-50 px-4 py-1 rounded-lg">Beras Kencur</span>
+                        </div>
+                        <div class="flex justify-between items-center text-lg mb-5">
+                            <span class="text-gray-500 font-medium">Total Modal (HPP):</span>
+                            <span id="biz-hpp" class="font-extrabold text-red-500 bg-red-50 px-4 py-1 rounded-lg">Rp 4.000</span>
+                        </div>
+                        <div class="bg-indigo-50 p-4 rounded-xl text-sm text-indigo-800 font-medium flex gap-3">
+                            <i class="fas fa-info-circle mt-0.5"></i>
+                            <p>HPP (Harga Pokok Penjualan) adalah total modal bahan baku yang dihabiskan untuk meracik satu botol ini.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-7 rounded-[2rem] shadow-sm border border-gray-100 flex-1">
+                        <h3 class="font-extrabold text-xl text-gray-800 mb-5 flex items-center"><i class="fas fa-fill-drip mr-3 text-pink-500 text-2xl"></i> 1. Kustomisasi Kemasan</h3>
+                        <p class="text-gray-500 mb-4 font-medium">Pilih warna tutup botol yang paling menarik:</p>
+                        <div class="flex gap-5" id="bottle-colors">
+                            <button onclick="setBottleColor('#22c55e', this)" class="w-16 h-16 rounded-full bg-green-500 border-4 border-gray-100 shadow-sm transition-transform hover:scale-110"></button>
+                            <button onclick="setBottleColor('#eab308', this)" class="w-16 h-16 rounded-full bg-yellow-500 border-4 border-gray-100 shadow-sm transition-transform hover:scale-110"></button>
+                            <button onclick="setBottleColor('#ef4444', this)" class="w-16 h-16 rounded-full bg-red-500 border-4 border-gray-100 shadow-sm transition-transform hover:scale-110"></button>
+                            <button onclick="setBottleColor('#1f2937', this)" class="w-16 h-16 rounded-full bg-gray-800 border-4 border-gray-100 shadow-sm transition-transform hover:scale-110"></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-6">
+                    <div class="flex gap-6 h-full">
+                        <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 flex-1 flex justify-center items-center relative overflow-hidden group">
+                            <div class="relative w-28 h-56 bg-gray-50 rounded-[1.5rem] border-[4px] border-gray-200 shadow-inner flex flex-col justify-end items-center pb-4 overflow-hidden z-10 transition-transform duration-300 group-hover:scale-105" id="bottle-preview">
+                                <div id="bottle-cap" class="absolute -top-1 w-20 h-7 bg-green-500 rounded-t-md z-10 transition-colors duration-300"></div>
+                                <div class="w-full h-20 bg-white/95 z-10 flex flex-col items-center justify-center border-y-2 border-gray-200 text-center px-2 shadow-sm">
+                                    <span class="text-[10px] font-extrabold text-gray-400 tracking-widest mb-1">PRODUK</span>
+                                    <span class="text-xs font-extrabold text-gray-800 leading-none">JAMU<br>TRADISIONAL</span>
+                                </div>
+                                <div id="bottle-liquid" class="absolute bottom-0 w-full h-[85%] bg-amber-600 transition-colors duration-700 opacity-90"></div>
+                            </div>
+                        </div>
+
+                        <div class="flex-1 flex flex-col justify-between">
+                            <div class="bg-white p-7 rounded-[2rem] shadow-sm border border-gray-100 mb-6 flex-1">
+                                <h3 class="font-extrabold text-xl text-gray-800 mb-5 flex items-center"><i class="fas fa-tag mr-3 text-amber-500 text-2xl"></i> 2. Harga Jual</h3>
+                                <div class="flex items-center gap-4 bg-gray-50 p-5 rounded-2xl border border-gray-200 group focus-within:border-indigo-400 transition-colors">
+                                    <span class="text-3xl font-extrabold text-gray-400">Rp</span>
+                                    <input type="number" id="input-price" placeholder="0" class="w-full text-4xl font-extrabold bg-transparent focus:outline-none text-gray-800" oninput="checkPriceInput()">
+                                </div>
+                                <p class="text-sm text-pink-600 mt-5 font-medium flex items-center"><i class="fas fa-exclamation-triangle mr-2"></i> Strategi: Jangan jual rugi, tapi jangan kemahalan!</p>
+                            </div>
+
+                            <button id="btn-jual" onclick="sellProduct()" class="w-full bg-gray-200 text-gray-400 font-extrabold py-5 rounded-[1.5rem] text-xl shadow-sm transition-all pointer-events-none" disabled>
+                                Lempar ke Pasaran <i class="fas fa-rocket ml-2"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="biz-result-overlay" class="absolute inset-0 bg-indigo-900/95 z-50 flex flex-col items-center justify-center p-6 hidden">
+                <div id="biz-icon" class="w-40 h-40 rounded-full flex items-center justify-center text-7xl mb-8 bg-white shadow-lg"></div>
+                <h2 id="biz-title" class="text-6xl font-extrabold text-white mb-6 text-center uppercase tracking-wider">Hasil Penjualan</h2>
+                <div class="bg-indigo-800 w-full max-w-lg p-8 rounded-[2rem] border border-indigo-700 text-center mb-10 shadow-xl">
+                    <p class="text-indigo-200 text-xl mb-3 font-medium">Keuntungan bersih per botol:</p>
+                    <p id="biz-profit" class="text-6xl font-extrabold text-green-400">+ Rp 0</p>
+                </div>
+                <p id="biz-desc" class="text-center text-indigo-100 mb-12 text-2xl px-4 max-w-3xl leading-relaxed font-medium">Deskripsi...</p>
+                <button onclick="navigate('screen-menu')" class="w-72 bg-white text-indigo-900 font-extrabold py-5 rounded-2xl text-xl hover:scale-105 transition-transform">
+                    Selesai & Kembali Menu
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        /* --- 1. DATA MODELS --- */
+        const ingredientsData = [
+            { id: "kunyit", name: "Kunyit", icon: "fa-leaf", color: "text-yellow-500", desc: "Anti-inflamasi, pereda nyeri.", hpp: 1500 },
+            { id: "asam", name: "Asam Jawa", icon: "fa-seedling", color: "text-amber-800", desc: "Kaya vit C, lancarkan pencernaan.", hpp: 1000 },
+            { id: "jahe", name: "Jahe", icon: "fa-fire", color: "text-orange-500", desc: "Penghangat tubuh, atasi mual.", hpp: 2000 },
+            { id: "kencur", name: "Kencur", icon: "fa-spa", color: "text-stone-500", desc: "Redakan batuk, tambah nafsu makan.", hpp: 2500 },
+            { id: "beras", name: "Beras", icon: "fa-bowl-rice", color: "text-gray-400", desc: "Sumber karbo, hilangkan pegal.", hpp: 1000 },
+            { id: "sereh", name: "Sereh", icon: "fa-seedling", color: "text-green-500", desc: "Aroma terapi, antioksidan.", hpp: 500 },
+            { id: "gula", name: "Gula Aren", icon: "fa-cubes", color: "text-amber-700", desc: "Pemanis alami, energi.", hpp: 2000 },
+            { id: "kayumanis", name: "Kayu Manis", icon: "fa-tree", color: "text-amber-900", desc: "Kontrol gula darah.", hpp: 1500 }
+        ];
+
+        const recipes = {
+            kunyit_asam: { name: "Kunyit Asam", req: ["kunyit", "asam", "gula"], color: "#d97706", desc: "Jamu segar pelepas dahaga dan pereda nyeri haid." },
+            beras_kencur: { name: "Beras Kencur", req: ["beras", "kencur", "gula"], color: "#d6d3d1", desc: "Jamu andalan pekerja keras untuk hilangkan pegal linu." },
+            wedang_jahe: { name: "Wedang Jahe", req: ["jahe", "sereh", "gula"], color: "#ea580c", desc: "Minuman hangat ampuh usir masuk angin dan flu." }
+        };
+
+        const cases = [
+            { customer: "Pak Budi (Kuli Bangunan)", avatar: "👷‍♂️", keluhan: "Aduh dek, badan bapak pegal linu semua habis angkat semen seharian. Makan juga jadi nggak nafsu.", expected_recipe: "beras_kencur" },
+            { customer: "Ibu Siti (Ibu RT)", avatar: "👩‍👧", keluhan: "Anak saya akhir-akhir ini susah sekali disuruh makan, badannya juga kelihatan lesu. Tolong racikkan sesuatu.", expected_recipe: "beras_kencur" },
+            { customer: "Tono (Atlet Pelari)", avatar: "🏃‍♂️", keluhan: "Otot betis dan punggung saya kaku semua setelah maraton kemarin. Butuh yang bisa memulihkan tenaga.", expected_recipe: "beras_kencur" },
+            { customer: "Pak Somad (Petani)", avatar: "🌾", keluhan: "Pinggang bapak rasanya mau copot habis tandur di sawah dari pagi. Ada jamu buat ngilangin capek?", expected_recipe: "beras_kencur" },
+            { customer: "Mbak Ningsih (Penjahit)", avatar: "🧵", keluhan: "Duduk di mesin jahit 12 jam bikin pinggang punggung pegal minta ampun. Pengen jamu biar badan enteng.", expected_recipe: "beras_kencur" },
+            { customer: "Mbak Rini (Karyawati)", avatar: "👩‍💼", keluhan: "Saya lagi datang bulan nih, perut kram banget dan nyeri. Ada jamu yang bisa meredakan nyeri?", expected_recipe: "kunyit_asam" },
+            { customer: "Siska (Anak SMA)", avatar: "👧", keluhan: "Besok ada pensi sekolah tapi perutku sakit banget karena hari pertama haid. Tolong buatin jamu yang seger!", expected_recipe: "kunyit_asam" },
+            { customer: "Tante Lina (Instruktur)", avatar: "🧘‍♀️", keluhan: "Saya butuh minuman yang asam segar untuk bantu menjaga bentuk badan setelah berkeringat.", expected_recipe: "kunyit_asam" },
+            { customer: "Nanda (Model)", avatar: "💃", keluhan: "Badan rasanya kurang segar dan ada peradangan jerawat nih. Ada racikan yang bagus buat kulit?", expected_recipe: "kunyit_asam" },
+            { customer: "Bu RT", avatar: "👵", keluhan: "Aduh, perut ibu melilit nyeri haid, bawaannya emosi terus. Tolong racikin yang segar biar adem.", expected_recipe: "kunyit_asam" },
+            { customer: "Dika (Mahasiswa)", avatar: "👨‍🎓", keluhan: "Uhuk! Saya kehujanan semalam. Badan rasanya meriang, mual, dan tenggorokan nggak enak.", expected_recipe: "wedang_jahe" },
+            { customer: "Mang Ujang (Supir Truk)", avatar: "🚚", keluhan: "Nyetir semalaman nembus angin malam bikin perut mual dan masuk angin parah. Butuh yang anget-anget.", expected_recipe: "wedang_jahe" },
+            { customer: "Kiki (Penyanyi Cafe)", avatar: "🎤", keluhan: "Tenggorokanku gatal dan suaraku serak gara-gara flu. Nanti malam harus manggung. Tolong racikkan jamu.", expected_recipe: "wedang_jahe" },
+            { customer: "Mbah Kakung", avatar: "👴", keluhan: "Hawa udaranya lagi dingin banget, tulang mbah rasanya ngilu dan perut kembung. Tolong buatin yang anget.", expected_recipe: "wedang_jahe" },
+            { customer: "Dimas (Programmer)", avatar: "💻", keluhan: "Kerja di ruangan AC dingin berhari-hari bikin saya mual dan meriang masuk angin. Ada ramuan penghangat?", expected_recipe: "wedang_jahe" }
+        ];
+
+        /* --- 2. GLOBAL STATE --- */
+        let currentMode = 'menu'; 
+        let currentCase = null;
+        let potItems = []; 
+        let timerInterval = null;
+        let timeLeft = 60;
+        let finalBrew = null; 
+
+        /* --- 3. CORE LOGIC --- */
+        function navigate(screenId) {
+            clearInterval(timerInterval);
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            setTimeout(() => document.getElementById(screenId).classList.add('active'), 10);
+        }
+
+        function initEncyclopedia() {
+            const grid = document.getElementById('ingredients-grid');
+            grid.innerHTML = '';
+            ingredientsData.forEach(item => {
+                grid.innerHTML += `
+                    <div class="flip-card h-40" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front">
+                                <i class="fas ${item.icon} text-5xl mb-4 ${item.color}"></i>
+                                <h3 class="font-bold text-gray-800 text-lg text-center">${item.name}</h3>
+                                <p class="text-xs text-gray-400 mt-1">Tap untuk info</p>
+                            </div>
+                            <div class="flip-card-back text-center p-4">
+                                <h3 class="font-bold text-lg mb-2">${item.name}</h3>
+                                <p class="text-xs text-white/90 leading-relaxed mb-3">${item.desc}</p>
+                                <div class="mt-auto bg-black/20 rounded px-3 py-1.5 text-xs font-bold w-full">HPP: Rp ${item.hpp}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+        initEncyclopedia();
+
+        /* --- DRAG AND DROP OPTIMIZATION --- */
+        let isDragging = false;
+        let dragItem = null;
+        let dragClone = null;
+        let dragId = "";
+        let potRectCache = null; // Cache pot bounds to avoid layout thrashing
+        let dragFrame = null;    // requestAnimationFrame ID
+        let dragX = 0, dragY = 0;
+
+        function initLabIngredients() {
+            const container = document.getElementById('draggable-ingredients');
+            container.innerHTML = '';
+            
+            ingredientsData.forEach(item => {
+                const btn = document.createElement('div');
+                btn.className = "draggable-item flex flex-col items-center justify-center p-4 bg-white border-2 border-gray-100 rounded-2xl";
+                btn.id = `drag-${item.id}`;
+                btn.dataset.id = item.id;
+                
+                btn.innerHTML = `
+                    <div class="w-14 h-14 bg-gray-50 rounded-full flex items-center justify-center mb-2 pointer-events-none">
+                        <i class="fas ${item.icon} ${item.color} text-2xl"></i>
+                    </div>
+                    <span class="text-xs font-bold text-gray-700 text-center uppercase tracking-wide pointer-events-none">${item.name}</span>
+                `;
+                
+                btn.addEventListener('mousedown', handleDragStart);
+                btn.addEventListener('touchstart', handleDragStart, {passive: false});
+                container.appendChild(btn);
+            });
+
+            document.addEventListener('mousemove', handleDragMove);
+            document.addEventListener('touchmove', handleDragMove, {passive: false});
+            document.addEventListener('mouseup', handleDragEnd);
+            document.addEventListener('touchend', handleDragEnd);
+        }
+
+        function handleDragStart(e) {
+            if(potItems.length >= 3) return;
+            if(e.type === 'touchstart') e.preventDefault();
+
+            isDragging = true;
+            dragItem = e.currentTarget;
+            dragId = dragItem.dataset.id;
+            
+            // Cache the pot boundaries ONCE at start of drag to save CPU
+            potRectCache = document.getElementById('pot-receiver').getBoundingClientRect();
+            
+            dragClone = dragItem.cloneNode(true);
+            dragClone.classList.add('dragging');
+            // Optimization: Remove inline width/height logic that causes layout recalculation
+            dragClone.style.width = dragItem.offsetWidth + 'px';
+            dragClone.style.height = dragItem.offsetHeight + 'px';
+            document.body.appendChild(dragClone);
+            
+            dragX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+            dragY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+            
+            updatePositionInDOM();
+            if (navigator.vibrate) navigator.vibrate(50);
+        }
+
+        function handleDragMove(e) {
+            if (!isDragging || !dragClone) return;
+            if (e.type === 'touchmove') e.preventDefault();
+            
+            dragX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
+            dragY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
+
+            // Throttle repaints using requestAnimationFrame
+            if (!dragFrame) {
+                dragFrame = requestAnimationFrame(updatePositionInDOM);
+            }
+        }
+
+        function updatePositionInDOM() {
+            if (!isDragging || !dragClone) {
+                dragFrame = null;
+                return;
+            }
+
+            // OPTIMIZATION: Use translate3d (Hardware Acceleration) instead of CSS top/left
+            const tX = dragX - dragClone.offsetWidth / 2;
+            const tY = dragY - dragClone.offsetHeight / 2;
+            dragClone.style.transform = `translate3d(${tX}px, ${tY}px, 0) scale(1.15) rotate(5deg)`;
+
+            // Check intersection using cached coordinates (no forced reflow)
+            const pot = document.getElementById('pot-receiver');
+            if (dragX >= potRectCache.left && dragX <= potRectCache.right && 
+                dragY >= potRectCache.top && dragY <= potRectCache.bottom) {
+                pot.classList.add('drag-over');
+            } else {
+                pot.classList.remove('drag-over');
+            }
+            
+            dragFrame = null;
+        }
+
+        function handleDragEnd(e) {
+            if (!isDragging) return;
+            isDragging = false;
+            if (dragFrame) cancelAnimationFrame(dragFrame);
+            dragFrame = null;
+            
+            const pot = document.getElementById('pot-receiver');
+            const isOverPot = pot.classList.contains('drag-over');
+            pot.classList.remove('drag-over');
+            
+            if (isOverPot && potItems.length < 3) {
+                if (!potItems.includes(dragId)) {
+                    addToPot(dragId);
+                }
+            }
+            
+            if (dragClone) {
+                dragClone.remove();
+                dragClone = null;
+            }
+            dragItem = null;
+            dragId = "";
+        }
+
+        /* --- LOGIC BAWAAN --- */
+        function addToPot(id) {
+            potItems.push(id);
+            const itemData = ingredientsData.find(i => i.id === id);
+            
+            const slot = document.getElementById(`slot-${potItems.length}`);
+            slot.innerHTML = `<i class="fas ${itemData.icon} ${itemData.color} text-2xl"></i>`;
+            slot.classList.replace('border-dashed', 'border-solid');
+            slot.classList.replace('border-amber-300', 'border-amber-500');
+            slot.classList.replace('bg-white/50', 'bg-white');
+            slot.classList.add('shadow-md');
+
+            if (potItems.length === 3) {
+                const btn = document.getElementById('btn-rebus');
+                btn.disabled = false;
+                btn.classList.replace('bg-gray-200', 'bg-red-500');
+                btn.classList.replace('text-gray-400', 'text-white');
+                btn.classList.replace('cursor-not-allowed', 'cursor-pointer');
+                btn.classList.add('hover:bg-red-600', 'shadow-md');
+            }
+        }
+
+        function resetPot() {
+            potItems = [];
+            for(let i=1; i<=3; i++) {
+                const slot = document.getElementById(`slot-${i}`);
+                slot.innerHTML = i;
+                slot.className = "w-16 h-16 rounded-full border-2 border-dashed border-amber-300 bg-white/50 flex items-center justify-center text-amber-500/50 text-lg font-extrabold transition-all";
+            }
+            
+            const btn = document.getElementById('btn-rebus');
+            btn.disabled = true;
+            btn.className = "mt-12 bg-gray-200 text-gray-400 font-extrabold py-4 px-12 rounded-full cursor-not-allowed transition-all flex items-center gap-3 text-lg z-10";
+            
+            document.getElementById('pot-liquid').style.opacity = '0.6';
+            document.getElementById('pot-liquid').style.backgroundColor = '#ccfbf1'; // teal-100
+        }
+
+        function processBoil() {
+            clearInterval(timerInterval);
+            
+            document.getElementById('pot-receiver').classList.add('pot-boiling');
+            const btn = document.getElementById('btn-rebus');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin text-xl"></i> Merebus...';
+            
+            setTimeout(() => {
+                document.getElementById('pot-receiver').classList.remove('pot-boiling');
+                evaluateMix();
+            }, 1500);
+        }
+
+        function evaluateMix() {
+            let foundRecipeId = null;
+            
+            for (const [recipeId, recipeData] of Object.entries(recipes)) {
+                const isMatch = recipeData.req.length === potItems.length && 
+                                recipeData.req.every(reqItem => potItems.includes(reqItem));
+                
+                if (isMatch) {
+                    foundRecipeId = recipeId;
+                    break;
+                }
+            }
+
+            const overlay = document.getElementById('lab-result-overlay');
+            const icon = document.getElementById('lab-result-icon');
+            const title = document.getElementById('lab-result-title');
+            const desc = document.getElementById('lab-result-desc');
+            const actions = document.getElementById('lab-action-buttons');
+            
+            overlay.classList.remove('hidden');
+
+            if (currentMode === 'klinik') {
+                if (foundRecipeId === currentCase.expected_recipe) {
+                    const r = recipes[foundRecipeId];
+                    setupFinalBrew(r);
+                    
+                    icon.innerHTML = '<i class="fas fa-check text-green-500"></i>';
+                    title.innerText = "Diagnosis Tepat!";
+                    title.className = "text-5xl font-bold text-green-400 mb-4 text-center";
+                    desc.innerText = `Kamu berhasil meracik ${r.name}. Keluhan pasien teratasi! Selanjutnya, mari pelajari cara menjual produk ini.`;
+                    
+                    actions.innerHTML = `
+                        <button onclick="enterWirausaha()" class="flex-1 bg-green-500 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-green-600 text-lg transition-colors">Lanjut ke Wirausaha <i class="fas fa-arrow-right ml-2"></i></button>
+                    `;
+                } else {
+                    icon.innerHTML = '<i class="fas fa-times text-red-500"></i>';
+                    title.innerText = "Racikan Salah!";
+                    title.className = "text-5xl font-bold text-red-400 mb-4 text-center";
+                    desc.innerText = "Pasien menolak meminumnya karena resep tidak sesuai dengan keluhannya.";
+                    
+                    actions.innerHTML = `
+                        <button onclick="retryLab()" class="flex-1 bg-white text-gray-900 font-bold py-4 rounded-xl shadow-lg text-lg">Coba Lagi</button>
+                        <button onclick="navigate('screen-menu')" class="flex-1 bg-transparent text-gray-400 border border-gray-600 font-bold py-4 rounded-xl text-lg hover:bg-gray-800 transition-colors">Kembali ke Menu</button>
+                    `;
+                }
+            } else {
+                if (foundRecipeId) {
+                    const r = recipes[foundRecipeId];
+                    setupFinalBrew(r);
+                    
+                    icon.innerHTML = '<i class="fas fa-star text-yellow-500"></i>';
+                    title.innerText = `Penemuan: ${r.name}`;
+                    title.className = "text-5xl font-bold text-yellow-400 mb-4 text-center";
+                    desc.innerText = `Resep Tradisional Valid! ${r.desc} Mau coba jual hasil eksperimenmu?`;
+                    
+                    actions.innerHTML = `
+                        <button onclick="enterWirausaha()" class="flex-1 bg-yellow-500 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-yellow-600 text-lg transition-colors">Coba Jual Produk <i class="fas fa-dollar-sign ml-2"></i></button>
+                        <button onclick="retryLab()" class="flex-1 bg-transparent text-gray-400 border border-gray-600 font-bold py-4 rounded-xl text-lg hover:bg-gray-800 transition-colors">Eksperimen Lain</button>
+                    `;
+                } else {
+                    icon.innerHTML = '<i class="fas fa-skull-crossbones text-purple-500"></i>';
+                    title.innerText = "Ramuan Aneh!";
+                    title.className = "text-5xl font-bold text-purple-400 mb-4 text-center";
+                    desc.innerText = "Kombinasi bahan ini tidak menghasilkan jamu yang enak atau berkhasiat. Bau dan rasanya sangat aneh!";
+                    
+                    actions.innerHTML = `
+                        <button onclick="retryLab()" class="flex-1 bg-white text-gray-900 font-bold py-4 rounded-xl shadow-lg text-lg">Eksperimen Lain</button>
+                        <button onclick="navigate('screen-menu')" class="flex-1 bg-transparent text-gray-400 border border-gray-600 font-bold py-4 rounded-xl text-lg hover:bg-gray-800 transition-colors">Kembali ke Menu</button>
+                    `;
+                }
+            }
+        }
+
+        function setupFinalBrew(recipeData) {
+            let totalHpp = 0;
+            potItems.forEach(id => {
+                const item = ingredientsData.find(i => i.id === id);
+                if(item) totalHpp += item.hpp;
+            });
+            
+            finalBrew = {
+                name: recipeData.name,
+                hpp: totalHpp,
+                color: recipeData.color
+            };
+        }
+
+        function startKlinikMode() {
+            currentMode = 'klinik';
+            currentCase = cases[Math.floor(Math.random() * cases.length)];
+            
+            document.getElementById('customer-avatar').innerText = currentCase.avatar;
+            document.getElementById('customer-name').innerText = currentCase.customer;
+            document.getElementById('customer-problem').innerText = `"${currentCase.keluhan}"`;
+            
+            navigate('screen-klinik-intro');
+        }
+
+        function enterLabFromKlinik() {
+            resetPot();
+            initLabIngredients();
+            
+            document.getElementById('lab-title').innerText = "Klinik Jamu";
+            document.getElementById('timer-container').classList.replace('hidden', 'flex');
+            document.getElementById('klinik-reminder').classList.replace('hidden', 'flex');
+            
+            let hint = "Atasi keluhan pasien";
+            if(currentCase.expected_recipe === 'beras_kencur') hint = "Pegal linu & kurang nafsu makan";
+            if(currentCase.expected_recipe === 'kunyit_asam') hint = "Nyeri perut / Haid";
+            if(currentCase.expected_recipe === 'wedang_jahe') hint = "Meriang, mual, masuk angin";
+            
+            document.getElementById('klinik-reminder-text').innerText = hint;
+            document.getElementById('lab-result-overlay').classList.add('hidden');
+            
+            timeLeft = 45; 
+            document.getElementById('timer-text').innerText = timeLeft;
+            document.getElementById('timer-text').classList.remove('text-red-500');
+            
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer-text').innerText = timeLeft;
+                if(timeLeft <= 10) document.getElementById('timer-text').classList.add('text-red-500');
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 1000);
+            
+            navigate('screen-lab');
+        }
+
+        function startSandboxMode() {
+            currentMode = 'sandbox';
+            resetPot();
+            initLabIngredients();
+            
+            document.getElementById('lab-title').innerText = "Lab Eksperimen";
+            document.getElementById('timer-container').classList.replace('flex', 'hidden');
+            document.getElementById('klinik-reminder').classList.replace('flex', 'hidden');
+            document.getElementById('klinik-reminder').classList.add('hidden');
+            document.getElementById('lab-result-overlay').classList.add('hidden');
+            
+            navigate('screen-lab');
+        }
+
+        function retryLab() {
+            if(currentMode === 'klinik') {
+                enterLabFromKlinik();
+            } else {
+                startSandboxMode();
+            }
+        }
+
+        function handleTimeout() {
+            const overlay = document.getElementById('lab-result-overlay');
+            const icon = document.getElementById('lab-result-icon');
+            const title = document.getElementById('lab-result-title');
+            const desc = document.getElementById('lab-result-desc');
+            const actions = document.getElementById('lab-action-buttons');
+            
+            overlay.classList.remove('hidden');
+            icon.innerHTML = '<i class="fas fa-clock text-red-500"></i>';
+            title.innerText = "Waktu Habis!";
+            title.className = "text-5xl font-bold text-red-400 mb-4 text-center";
+            desc.innerText = "Pasien sudah keburu pulang karena menunggu terlalu lama.";
+            
+            actions.innerHTML = `
+                <button onclick="retryLab()" class="flex-1 bg-white text-gray-900 font-bold py-4 rounded-xl shadow-lg text-lg">Coba Kasus Baru</button>
+                <button onclick="navigate('screen-menu')" class="flex-1 bg-transparent text-gray-400 border border-gray-600 font-bold py-4 rounded-xl text-lg hover:bg-gray-800">Kembali ke Menu</button>
+            `;
+        }
+
+        function enterWirausaha() {
+            if(!finalBrew) return;
+            
+            document.getElementById('biz-product-name').innerText = finalBrew.name;
+            document.getElementById('biz-hpp').innerText = `Rp ${finalBrew.hpp.toLocaleString('id-ID')}`;
+            document.getElementById('bottle-liquid').style.backgroundColor = finalBrew.color;
+            
+            document.getElementById('input-price').value = "";
+            document.getElementById('btn-jual').disabled = true;
+            document.getElementById('btn-jual').className = "w-full bg-gray-200 text-gray-400 font-extrabold py-5 rounded-[1.5rem] text-xl shadow-sm transition-all pointer-events-none";
+            document.getElementById('biz-result-overlay').classList.add('hidden');
+            
+            navigate('screen-wirausaha');
+        }
+
+        function setBottleColor(colorHex, btnElement) {
+            document.getElementById('bottle-cap').style.backgroundColor = colorHex;
+            
+            const btns = document.getElementById('bottle-colors').children;
+            for(let b of btns) {
+                b.classList.remove('ring-4', 'ring-offset-2', 'ring-gray-300');
+            }
+            btnElement.classList.add('ring-offset-2', 'ring-gray-300');
+        }
+
+        function checkPriceInput() {
+            const val = document.getElementById('input-price').value;
+            const btn = document.getElementById('btn-jual');
+            
+            if (val && parseInt(val) > 0) {
+                btn.disabled = false;
+                btn.className = "w-full bg-indigo-600 text-white font-extrabold py-5 rounded-[1.5rem] text-xl shadow-md hover:bg-indigo-700 transition-colors cursor-pointer";
+            } else {
+                btn.disabled = true;
+                btn.className = "w-full bg-gray-200 text-gray-400 font-extrabold py-5 rounded-[1.5rem] text-xl shadow-sm transition-all pointer-events-none";
+            }
+        }
+
+        function sellProduct() {
+            const price = parseInt(document.getElementById('input-price').value);
+            const hpp = finalBrew.hpp;
+            const profit = price - hpp;
+            
+            const overlay = document.getElementById('biz-result-overlay');
+            const icon = document.getElementById('biz-icon');
+            const title = document.getElementById('biz-title');
+            const profitEl = document.getElementById('biz-profit');
+            const desc = document.getElementById('biz-desc');
+            
+            overlay.classList.remove('hidden');
+            
+            if (price < hpp) {
+                icon.innerHTML = '<i class="fas fa-level-down-alt text-red-500"></i>';
+                title.innerText = "RUGI BANDAR!";
+                profitEl.innerText = `- Rp ${Math.abs(profit).toLocaleString('id-ID')}`;
+                profitEl.className = "text-5xl font-bold text-red-400";
+                desc.innerText = `Kamu menjual produk di bawah modal (HPP Rp ${hpp.toLocaleString('id-ID')}). Bisnismu bangkrut! Perhatikan perhitungan HPP lain kali.`;
+            } else if (price > hpp * 3) {
+                icon.innerHTML = '<i class="fas fa-spider text-gray-400"></i>';
+                title.innerText = "TIDAK LAKU!";
+                profitEl.innerText = `Rp 0`;
+                profitEl.className = "text-5xl font-bold text-gray-400";
+                desc.innerText = `Harganya terlalu mahal! Konsumen kabur karena pesaing menjual jauh lebih murah dari Rp ${price.toLocaleString('id-ID')}. Produkmu kedaluwarsa di gudang.`;
+            } else {
+                icon.innerHTML = '<i class="fas fa-chart-line text-green-500"></i>';
+                title.innerText = "LAKU KERAS!";
+                profitEl.innerText = `+ Rp ${profit.toLocaleString('id-ID')}`;
+                profitEl.className = "text-5xl font-bold text-green-400";
+                
+                let marginPercent = Math.round((profit/hpp)*100);
+                desc.innerText = `Strategi penetapan harga yang bagus! Kamu mendapat margin keuntungan ${marginPercent}%. Usaha Jamu-mu siap merajai pasar lokal!`;
+            }
+        }
+        
+    </script>
+</body>
+</html>
