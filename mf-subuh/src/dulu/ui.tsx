@@ -1,6 +1,7 @@
 import React from "react";
-import { AbsoluteFill, interpolate, random, useCurrentFrame } from "remotion";
+import { AbsoluteFill, interpolate, random } from "remotion";
 import { CL, pop } from "../lib/anim";
+import { useF } from "../lib/time";
 import { C, TITLE_FONT, UI_FONT } from "../lib/theme";
 
 /** big DULU / SEKARANG tag under the title */
@@ -10,7 +11,7 @@ export const EraTag: React.FC<{
   to?: number;
   top?: number;
 }> = ({ era, from, to = 99999, top = 360 }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   if (f < from || f >= to) return null;
   const dulu = era === "DULU";
   return (
@@ -47,7 +48,7 @@ export const EraTag: React.FC<{
 
 /** warm nostalgic vignette + grain for DULU shots */
 export const Nostalgia: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useF();
   return (
     <AbsoluteFill style={{ pointerEvents: "none" }}>
       <AbsoluteFill
@@ -80,7 +81,7 @@ export const NotebookCard: React.FC<{ from: number; to: number }> = ({
   from,
   to,
 }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   if (f < from || f > to) return null;
   const write = interpolate(f, [from + 10, from + 34], [0, 1], CL);
   const text = "PEMAIN TIMNAS!";
@@ -154,7 +155,7 @@ export const FormCard: React.FC<{
   strikeAt: number;
   to: number;
 }> = ({ from, strikeAt, to }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   if (f < from || f > to) return null;
   const strike = interpolate(f, [strikeAt, strikeAt + 10], [0, 100], CL);
   return (
@@ -237,7 +238,7 @@ export const GroupChat: React.FC<{
   to: number;
   lastAt: number;
 }> = ({ from, to, lastAt }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   if (f < from || f > to) return null;
   const msgs = [
     {
@@ -351,7 +352,7 @@ export const PhoneNotif: React.FC<{
   who: string;
   text: string;
 }> = ({ from, to, who, text }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   if (f < from || f > to) return null;
   const y = interpolate(
     f,
@@ -416,7 +417,7 @@ export const ReasonList: React.FC<{
   items: { at: number; text: string }[];
   to: number;
 }> = ({ items, to }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   const shown = items.filter((i) => f >= i.at);
   if (shown.length === 0 || f > to) return null;
   return (
@@ -474,7 +475,7 @@ export const BigLines: React.FC<{
   top: number;
   to?: number;
 }> = ({ lines, top, to = 99999 }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   return (
     <AbsoluteFill
       style={{

@@ -398,8 +398,13 @@ export const BigPop: React.FC<{
 };
 
 export type Cue = { from: number; to: number; text: string };
-export const Captions: React.FC<{ cues: Cue[] }> = ({ cues }) => {
-  const f = useCurrentFrame();
+export const Captions: React.FC<{ cues: Cue[]; choreo?: boolean }> = ({
+  cues,
+  choreo = false,
+}) => {
+  const real = useCurrentFrame();
+  const ch = useF();
+  const f = choreo ? ch : real;
   const cue = cues.find((c) => f >= c.from && f < c.to);
   if (!cue) return null;
   const p = interpolate(f, [cue.from, cue.from + 8], [0, 1], {

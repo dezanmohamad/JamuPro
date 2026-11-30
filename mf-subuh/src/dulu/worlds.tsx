@@ -105,13 +105,14 @@ const signTex = () =>
     c.textAlign = "center";
     c.fillStyle = "#ffffff";
     c.font = `900 64px ${FONT}`;
-    c.fillText("SEWA LAPANGAN", w / 2, 110);
+    c.fillText("SEWA LAPANGAN", w / 2, 105);
     c.fillStyle = "#ffc93c";
-    c.font = `900 96px ${FONT}`;
-    c.fillText("Rp 1.150.000", w / 2, 230);
+    c.font = `900 84px ${FONT}`;
+    c.fillText("SATU JUTA", w / 2, 210);
+    c.fillText("LEBIH", w / 2, 300);
     c.fillStyle = "#ffffff";
-    c.font = `900 66px ${FONT}`;
-    c.fillText("/ JAM", w / 2, 320);
+    c.font = `900 52px ${FONT}`;
+    c.fillText("PER JAM", w / 2, 370);
   });
 
 const windowsTex = (seed: string) =>

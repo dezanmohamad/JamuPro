@@ -44,6 +44,6 @@ export const DuluVsSekarang: React.FC = () => (
         </Series.Sequence>
       ))}
     </Series>
-    <Audio src={staticFile("narasi-dulu.mp3")} />
+    <Audio src={staticFile("narasi-dulu-pelan.mp3")} />
   </AbsoluteFill>
 );
