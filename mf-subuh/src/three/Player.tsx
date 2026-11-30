@@ -33,6 +33,10 @@ export type PlayerProps = {
   headTilt?: number;
   scale?: number;
   shadow?: boolean;
+  hair?: string;
+  shoes?: string;
+  /** extra head scale (kids have big heads) */
+  headScale?: number;
 };
 
 const box = (w: number, h: number, d: number) => (
@@ -70,6 +74,9 @@ export const Player: React.FC<PlayerProps> = ({
   headTilt = 0,
   scale = 1,
   shadow = true,
+  hair = "#1d1510",
+  shoes = "#1b1b1f",
+  headScale = 1,
 }) => {
   const frame = useCurrentFrame();
   const swing = Math.sin(walk) * 0.7 * walkAmt;
@@ -119,7 +126,7 @@ export const Player: React.FC<PlayerProps> = ({
                 </mesh>
                 <mesh position={[0, -0.51, 0.04]}>
                   {box(0.17, 0.08, 0.26)}
-                  <Mat c="#1b1b1f" />
+                  <Mat c={shoes} />
                 </mesh>
               </group>
             ))
@@ -180,7 +187,11 @@ export const Player: React.FC<PlayerProps> = ({
             </group>
           ))}
           {/* head */}
-          <group position={[0, 1.56, 0]} rotation={[headTilt, 0, 0]}>
+          <group
+            position={[0, 1.56 + (headScale - 1) * 0.2, 0]}
+            rotation={[headTilt, 0, 0]}
+            scale={headScale}
+          >
             <mesh>
               <sphereGeometry args={[0.28, 20, 16]} />
               <Mat c={skin} />
@@ -189,7 +200,7 @@ export const Player: React.FC<PlayerProps> = ({
               <sphereGeometry
                 args={[0.28, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]}
               />
-              <Mat c="#1d1510" />
+              <Mat c={hair} />
             </mesh>
             {peci && (
               <mesh position={[0, 0.2, -0.01]}>

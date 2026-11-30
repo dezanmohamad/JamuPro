@@ -229,12 +229,14 @@ export const Mosque: React.FC<{
   position: Vec3;
   rotY?: number;
   glow?: number;
-}> = ({ position, rotY = 0, glow = 0 }) => {
+  domeColor?: string;
+  scale?: number;
+}> = ({ position, rotY = 0, glow = 0, domeColor = "#2f7fe0", scale = 1 }) => {
   const wall = "#f4ecd8";
-  const dome = "#2f7fe0";
+  const dome = domeColor;
   const gold = "#ffcc4d";
   return (
-    <group position={position} rotation={[0, rotY, 0]}>
+    <group position={position} rotation={[0, rotY, 0]} scale={scale}>
       <mesh position={[0, 5, 0]}>
         <boxGeometry args={[22, 10, 16]} />
         <meshLambertMaterial color={wall} />
