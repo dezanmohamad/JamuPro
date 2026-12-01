@@ -1,3 +1,9 @@
+import {
+  StyleAnimals,
+  StyleNeon,
+  StyleOrigami,
+  StyleWood,
+} from "./styles/Styles3";
 import { Composition, Folder, Still } from "remotion";
 import {
   StyleClay,
@@ -95,6 +101,30 @@ export const RemotionRoot: React.FC = () => {
         <Still
           id="Gaya-H-Pulpen"
           component={StyleDoodle}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-I-Neon"
+          component={StyleNeon}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-J-Origami"
+          component={StyleOrigami}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-K-Kayu"
+          component={StyleWood}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-L-Hewan"
+          component={StyleAnimals}
           width={1080}
           height={1920}
         />
