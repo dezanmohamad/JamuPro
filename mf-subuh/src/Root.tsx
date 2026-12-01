@@ -1,4 +1,5 @@
-import { Composition, Folder } from "remotion";
+import { Composition, Folder, Still } from "remotion";
+import { StyleChalk, StyleComic, StylePaper, StyleRiso } from "./styles/Styles";
 import { MainVideo, TOTAL } from "./MainVideo";
 import { SCENES } from "./scenes";
 import { DULU_SCENES, DULU_TOTAL, DuluVsSekarang } from "./dulu";
@@ -41,6 +42,32 @@ export const RemotionRoot: React.FC = () => {
             {...base}
           />
         ))}
+      </Folder>
+      <Folder name="ContohGaya">
+        <Still
+          id="Gaya-A-Kapur"
+          component={StyleChalk}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-B-Kertas"
+          component={StylePaper}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-C-Riso"
+          component={StyleRiso}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-D-Komik"
+          component={StyleComic}
+          width={1080}
+          height={1920}
+        />
       </Folder>
     </>
   );
