@@ -1,3 +1,4 @@
+import { StyleBean, StyleGeo, StyleMono, StylePicto } from "./styles/Styles4";
 import {
   StyleAnimals,
   StyleNeon,
@@ -125,6 +126,30 @@ export const RemotionRoot: React.FC = () => {
         <Still
           id="Gaya-L-Hewan"
           component={StyleAnimals}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-M-Piktogram"
+          component={StylePicto}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-N-Kacang"
+          component={StyleBean}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-O-Garis"
+          component={StyleMono}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-P-Geometris"
+          component={StyleGeo}
           width={1080}
           height={1920}
         />
