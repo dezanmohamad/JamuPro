@@ -1,4 +1,10 @@
 import { Composition, Folder, Still } from "remotion";
+import {
+  StyleClay,
+  StyleDoodle,
+  StylePixel,
+  StyleWayang,
+} from "./styles/Styles2";
 import { StyleChalk, StyleComic, StylePaper, StyleRiso } from "./styles/Styles";
 import { MainVideo, TOTAL } from "./MainVideo";
 import { SCENES } from "./scenes";
@@ -65,6 +71,30 @@ export const RemotionRoot: React.FC = () => {
         <Still
           id="Gaya-D-Komik"
           component={StyleComic}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-E-Wayang"
+          component={StyleWayang}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-F-Pixel"
+          component={StylePixel}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-G-Clay"
+          component={StyleClay}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-H-Pulpen"
+          component={StyleDoodle}
           width={1080}
           height={1920}
         />
