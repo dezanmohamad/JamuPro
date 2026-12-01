@@ -1,3 +1,4 @@
+import { DuluVsSekarangPikto, PICTO_SCENES, PICTO_TOTAL } from "./picto";
 import { StylePictoFull1, StylePictoFull2 } from "./styles/Styles5";
 import { StyleBean, StyleGeo, StyleMono, StylePicto } from "./styles/Styles4";
 import {
@@ -166,6 +167,23 @@ export const RemotionRoot: React.FC = () => {
           width={1080}
           height={1920}
         />
+      </Folder>
+      <Composition
+        id="DuluVsSekarangPikto"
+        component={DuluVsSekarangPikto}
+        durationInFrames={PICTO_TOTAL}
+        {...base}
+      />
+      <Folder name="PiktoScenes">
+        {PICTO_SCENES.map(({ id, C, dur }) => (
+          <Composition
+            key={id}
+            id={id}
+            component={C}
+            durationInFrames={dur}
+            {...base}
+          />
+        ))}
       </Folder>
     </>
   );
