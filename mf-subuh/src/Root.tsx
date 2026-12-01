@@ -1,3 +1,4 @@
+import { StylePictoFull1, StylePictoFull2 } from "./styles/Styles5";
 import { StyleBean, StyleGeo, StyleMono, StylePicto } from "./styles/Styles4";
 import {
   StyleAnimals,
@@ -150,6 +151,18 @@ export const RemotionRoot: React.FC = () => {
         <Still
           id="Gaya-P-Geometris"
           component={StyleGeo}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-Q1-PiktoWarna"
+          component={StylePictoFull1}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Gaya-Q2-PiktoWarna"
+          component={StylePictoFull2}
           width={1080}
           height={1920}
         />
