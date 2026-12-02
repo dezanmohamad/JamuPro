@@ -1,3 +1,4 @@
+import { CharSheet } from "./three/CharSheet";
 import { DuluVsSekarangPikto, PICTO_SCENES, PICTO_TOTAL } from "./picto";
 import { StylePictoFull1, StylePictoFull2 } from "./styles/Styles5";
 import { StyleBean, StyleGeo, StyleMono, StylePicto } from "./styles/Styles4";
@@ -164,6 +165,12 @@ export const RemotionRoot: React.FC = () => {
         <Still
           id="Gaya-Q2-PiktoWarna"
           component={StylePictoFull2}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="CharSheet"
+          component={CharSheet}
           width={1080}
           height={1920}
         />

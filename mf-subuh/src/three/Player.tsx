@@ -39,17 +39,66 @@ export type PlayerProps = {
   headScale?: number;
 };
 
-const box = (w: number, h: number, d: number) => (
-  <boxGeometry args={[w, h, d]} />
+// ---------------------------------------------------------------- toon look
+const toonGradient = (() => {
+  const data = new Uint8Array([
+    90, 90, 90, 255, 175, 175, 175, 255, 255, 255, 255, 255,
+  ]);
+  const t = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+  t.minFilter = THREE.NearestFilter;
+  t.magFilter = THREE.NearestFilter;
+  t.generateMipmaps = false;
+  t.needsUpdate = true;
+  return t;
+})();
+
+const OUTLINE = "#1c1a2b";
+
+const Toon: React.FC<{ c: string; map?: THREE.Texture | null }> = ({
+  c,
+  map,
+}) => (
+  <meshToonMaterial color={c} gradientMap={toonGradient} map={map ?? null} />
 );
 
-const Mat: React.FC<{
+/** a toon-shaded mesh with an inverted-hull outline */
+const T: React.FC<{
+  geo: React.ReactElement;
   c: string;
-  map?: THREE.Texture;
-  transparent?: boolean;
-}> = ({ c, map, transparent }) => (
-  <meshLambertMaterial color={c} map={map ?? null} transparent={transparent} />
+  map?: THREE.Texture | null;
+  position?: Vec3;
+  rotation?: Vec3;
+  scale?: Vec3 | number;
+  outline?: number;
+}> = ({ geo, c, map, position, rotation, scale, outline = 0.045 }) => {
+  const sc: Vec3 =
+    typeof scale === "number" ? [scale, scale, scale] : (scale ?? [1, 1, 1]);
+  return (
+    <group position={position} rotation={rotation} scale={sc}>
+      <mesh>
+        {geo}
+        <Toon c={c} map={map} />
+      </mesh>
+      {outline > 0 && (
+        <mesh scale={1 + outline}>
+          {geo}
+          <meshBasicMaterial color={OUTLINE} side={THREE.BackSide} />
+        </mesh>
+      )}
+    </group>
+  );
+};
+
+const cap = (r: number, len: number) => (
+  <capsuleGeometry args={[r, len, 6, 14]} />
 );
+const sph = (r: number, w = 20, h = 16) => <sphereGeometry args={[r, w, h]} />;
+
+const darken = (hex: string, k: number) => {
+  const c = new THREE.Color(hex);
+  c.multiplyScalar(k);
+  return `#${c.getHexString()}`;
+};
 
 export const Player: React.FC<PlayerProps> = ({
   position,
@@ -81,10 +130,19 @@ export const Player: React.FC<PlayerProps> = ({
   const frame = useCurrentFrame();
   const swing = Math.sin(walk) * 0.7 * walkAmt;
   const bob = Math.abs(Math.sin(walk)) * 0.06 * walkAmt;
+  const trim = "#ffffff";
+  const isWhiteKit =
+    new THREE.Color(jersey).getHSL({ h: 0, s: 0, l: 0 }).l > 0.8;
+  const accent = isWhiteKit ? "#c9cbd6" : trim;
   const numTex =
     number !== undefined
-      ? textTex(String(number), { color: "#fff", stroke: "none", size: 190 })
+      ? textTex(String(number), {
+          color: "#fff",
+          stroke: darken(jersey, 0.45),
+          size: 170,
+        })
       : null;
+  const open = Math.max(0, Math.min(1, mouth));
 
   return (
     <group position={position} rotation={[0, rotY, 0]} scale={scale}>
@@ -103,12 +161,15 @@ export const Player: React.FC<PlayerProps> = ({
         position={[0, 0.16 * lie + bob, 0]}
       >
         <group rotation={[0, roll, 0]}>
-          {/* legs */}
+          {/* ---------------- legs */}
           {sarung ? (
-            <mesh position={[0, 0.4, 0]}>
-              <cylinderGeometry args={[0.26, 0.3, 0.8, 10]} />
-              <Mat c="#ffffff" map={plaidTex(sarung[0], sarung[1])} />
-            </mesh>
+            <T
+              geo={<cylinderGeometry args={[0.25, 0.3, 0.82, 16]} />}
+              c="#ffffff"
+              map={plaidTex(sarung[0], sarung[1])}
+              position={[0, 0.41, 0]}
+              outline={0.03}
+            />
           ) : (
             ([-1, 1] as const).map((s) => (
               <group
@@ -116,55 +177,91 @@ export const Player: React.FC<PlayerProps> = ({
                 position={[s * 0.11, 0.55, 0]}
                 rotation={[s * swing, 0, 0]}
               >
-                <mesh position={[0, -0.14, 0]}>
-                  {box(0.15, 0.28, 0.17)}
-                  <Mat c={skin} />
+                <T geo={cap(0.075, 0.16)} c={skin} position={[0, -0.13, 0]} />
+                <T geo={cap(0.072, 0.17)} c={jersey} position={[0, -0.36, 0]} />
+                <mesh position={[0, -0.3, 0]}>
+                  <cylinderGeometry args={[0.078, 0.078, 0.035, 14]} />
+                  <Toon c={accent} />
                 </mesh>
-                <mesh position={[0, -0.38, 0]}>
-                  {box(0.15, 0.22, 0.17)}
-                  <Mat c={jersey} />
-                </mesh>
-                <mesh position={[0, -0.51, 0.04]}>
-                  {box(0.17, 0.08, 0.26)}
-                  <Mat c={shoes} />
+                {/* boot */}
+                <T
+                  geo={sph(0.1, 16, 12)}
+                  c={shoes}
+                  position={[0, -0.5, 0.05]}
+                  scale={[0.85, 0.6, 1.35]}
+                />
+                <mesh position={[0, -0.545, 0.05]} scale={[0.86, 0.15, 1.36]}>
+                  {sph(0.1, 16, 8)}
+                  <Toon c="#f2f2f2" />
                 </mesh>
               </group>
             ))
           )}
-          {/* shorts */}
+          {/* ---------------- shorts */}
           {!sarung && (
-            <mesh position={[0, 0.63, 0]}>
-              {box(0.42, 0.22, 0.27)}
-              <Mat c={shorts} />
-            </mesh>
+            <>
+              <T
+                geo={<cylinderGeometry args={[0.215, 0.235, 0.22, 18]} />}
+                c={shorts}
+                position={[0, 0.63, 0]}
+                scale={[1, 1, 0.68]}
+              />
+              {([-1, 1] as const).map((s) => (
+                <mesh
+                  key={s}
+                  position={[s * 0.222, 0.63, 0]}
+                  rotation={[0, 0, s * 0.08]}
+                >
+                  <boxGeometry args={[0.012, 0.2, 0.06]} />
+                  <Toon c={jersey} />
+                </mesh>
+              ))}
+            </>
           )}
-          {/* torso */}
-          <mesh position={[0, 1.0, 0]}>
-            {box(0.46, 0.56, 0.28)}
-            <Mat c={jersey} />
-          </mesh>
+          {/* ---------------- torso */}
+          <T
+            geo={cap(0.2, 0.3)}
+            c={jersey}
+            position={[0, 1.0, 0]}
+            scale={[1.18 + belly * 0.12, 1, 0.74 + belly * 0.22]}
+          />
           {belly > 0 && (
-            <mesh
-              position={[0, 0.92, 0.1]}
+            <T
+              geo={sph(0.19 + 0.04 * belly)}
+              outline={0}
+              c={jersey}
+              position={[0, 0.9, 0.05]}
               scale={[1 + bellySquash * 0.35, 1, 1 - bellySquash * 0.45]}
-            >
-              <sphereGeometry args={[0.3 * belly, 16, 12]} />
-              <Mat c={jersey} />
-            </mesh>
+            />
           )}
+          {/* collar */}
+          <mesh
+            position={[0, 1.255, 0.02]}
+            rotation={[Math.PI / 2 - 0.15, 0, 0]}
+          >
+            <torusGeometry args={[0.095, 0.026, 8, 20]} />
+            <Toon c={accent} />
+          </mesh>
+          {/* side panels */}
+          {([-1, 1] as const).map((s) => (
+            <mesh key={s} position={[s * 0.232, 1.0, 0]} scale={[0.3, 1, 0.74]}>
+              {cap(0.06, 0.3)}
+              <Toon c={accent} />
+            </mesh>
+          ))}
           {numTex && (
             <>
-              <mesh position={[0, 1.02, 0.142]}>
-                <planeGeometry args={[0.3, 0.3]} />
+              <mesh position={[0, 1.04 + belly * 0.05, 0.152 + belly * 0.07]}>
+                <planeGeometry args={[0.2, 0.2]} />
                 <meshBasicMaterial map={numTex} transparent />
               </mesh>
-              <mesh position={[0, 1.02, -0.142]} rotation={[0, Math.PI, 0]}>
-                <planeGeometry args={[0.36, 0.36]} />
+              <mesh position={[0, 1.04, -0.152]} rotation={[0, Math.PI, 0]}>
+                <planeGeometry args={[0.3, 0.3]} />
                 <meshBasicMaterial map={numTex} transparent />
               </mesh>
             </>
           )}
-          {/* arms */}
+          {/* ---------------- arms */}
           {(
             [
               [-1, armL],
@@ -173,66 +270,152 @@ export const Player: React.FC<PlayerProps> = ({
           ).map(([s, a]) => (
             <group
               key={s}
-              position={[s * 0.3, 1.22, 0]}
-              rotation={[a[0] - s * swing * 0.8, 0, s * (0.08 + a[1])]}
+              position={[s * 0.3, 1.2, 0]}
+              rotation={[a[0] - s * swing * 0.8, 0, s * (0.1 + a[1])]}
             >
-              <mesh position={[0, -0.1, 0]}>
-                {box(0.15, 0.22, 0.17)}
-                <Mat c={jersey} />
+              <T geo={cap(0.08, 0.1)} c={jersey} position={[0, -0.08, 0]} />
+              <mesh position={[0, -0.17, 0]}>
+                <cylinderGeometry args={[0.083, 0.083, 0.03, 14]} />
+                <Toon c={accent} />
               </mesh>
-              <mesh position={[0, -0.37, 0]}>
-                {box(0.11, 0.36, 0.12)}
-                <Mat c={skin} />
-              </mesh>
+              <T geo={cap(0.06, 0.22)} c={skin} position={[0, -0.32, 0]} />
+              <T
+                geo={sph(0.072, 14, 12)}
+                c={skin}
+                position={[0, -0.48, 0.01]}
+              />
             </group>
           ))}
-          {/* head */}
+          {/* ---------------- neck + head */}
+          <T
+            geo={<cylinderGeometry args={[0.07, 0.08, 0.12, 12]} />}
+            c={skin}
+            position={[0, 1.3, 0]}
+            outline={0}
+          />
           <group
             position={[0, 1.56 + (headScale - 1) * 0.2, 0]}
             rotation={[headTilt, 0, 0]}
             scale={headScale}
           >
-            <mesh>
-              <sphereGeometry args={[0.28, 20, 16]} />
-              <Mat c={skin} />
-            </mesh>
-            <mesh position={[0, 0.07, -0.03]} scale={[1.04, 0.72, 1.04]}>
-              <sphereGeometry
-                args={[0.28, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2]}
+            <T
+              geo={sph(0.3, 28, 22)}
+              c={skin}
+              scale={[1, 0.96, 0.95]}
+              outline={0.035}
+            />
+            {/* ears */}
+            {([-1, 1] as const).map((s) => (
+              <T
+                key={s}
+                geo={sph(0.065, 12, 10)}
+                c={skin}
+                position={[s * 0.29, -0.01, 0]}
+                scale={[0.6, 1, 0.9]}
+                outline={0.08}
               />
-              <Mat c={hair} />
-            </mesh>
+            ))}
+            {/* hair cap tilted back + fringe */}
+            <T
+              geo={
+                <sphereGeometry
+                  args={[0.315, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.55]}
+                />
+              }
+              c={hair}
+              position={[0, 0.02, -0.02]}
+              rotation={[-0.42, 0, 0]}
+              outline={0.03}
+            />
             {peci && (
-              <mesh position={[0, 0.2, -0.01]}>
-                <cylinderGeometry args={[0.24, 0.26, 0.16, 18]} />
-                <Mat c="#15161c" />
-              </mesh>
+              <T
+                geo={<cylinderGeometry args={[0.245, 0.27, 0.17, 24]} />}
+                c="#17171d"
+                position={[0, 0.23, -0.02]}
+                rotation={[-0.12, 0, 0]}
+                outline={0.04}
+              />
             )}
             {/* eyes */}
             {([-1, 1] as const).map((s) =>
               eyesClosed ? (
-                <mesh key={s} position={[s * 0.1, 0.01, 0.262]}>
-                  {box(0.1, 0.018, 0.02)}
+                <mesh
+                  key={s}
+                  position={[s * 0.1, 0.0, 0.272]}
+                  rotation={[0, 0, Math.PI]}
+                >
+                  <torusGeometry args={[0.045, 0.012, 6, 14, Math.PI]} />
                   <meshBasicMaterial color="#1a1a1a" />
                 </mesh>
               ) : (
-                <mesh key={s} position={[s * 0.1, 0.02, 0.25]}>
-                  <sphereGeometry args={[0.04, 10, 8]} />
-                  <meshBasicMaterial color="#141414" />
-                </mesh>
+                <group key={s} position={[s * 0.1, 0.02, 0.25]}>
+                  <mesh scale={[0.85, 1.1, 0.5]}>
+                    {sph(0.068, 16, 12)}
+                    <meshBasicMaterial color="#ffffff" />
+                  </mesh>
+                  <mesh
+                    position={[s * -0.008, -0.005, 0.03]}
+                    scale={[1, 1.15, 0.6]}
+                  >
+                    {sph(0.04, 14, 10)}
+                    <meshBasicMaterial color="#17131c" />
+                  </mesh>
+                  <mesh position={[0.014, 0.022, 0.054]}>
+                    {sph(0.013, 8, 6)}
+                    <meshBasicMaterial color="#ffffff" />
+                  </mesh>
+                </group>
               ),
             )}
-            {/* mouth */}
-            <mesh position={[0, -0.12, 0.25]} scale={[1, 0.15 + mouth, 1]}>
-              <sphereGeometry args={[0.055, 12, 8]} />
-              <meshBasicMaterial color="#5a1f1f" />
+            {/* brows */}
+            {([-1, 1] as const).map((s) => (
+              <mesh
+                key={s}
+                position={[s * 0.1, 0.12, 0.262]}
+                rotation={[0, 0, s * (open > 0.6 ? -0.35 : 0.08)]}
+              >
+                <boxGeometry args={[0.085, 0.02, 0.02]} />
+                <meshBasicMaterial color={darken(hair, 0.9)} />
+              </mesh>
+            ))}
+            {/* nose + cheeks */}
+            <mesh position={[0, -0.045, 0.285]} scale={[1, 0.8, 0.8]}>
+              {sph(0.03, 10, 8)}
+              <Toon c={darken(skin, 0.88)} />
             </mesh>
+            {([-1, 1] as const).map((s) => (
+              <mesh
+                key={s}
+                position={[s * 0.17, -0.07, 0.225]}
+                scale={[1, 0.6, 0.3]}
+              >
+                {sph(0.05, 12, 8)}
+                <meshBasicMaterial color="#f08a8a" transparent opacity={0.45} />
+              </mesh>
+            ))}
+            {/* mouth */}
+            <mesh
+              position={[0, -0.135, 0.262]}
+              scale={[1.15, 0.25 + open * 1.1, 0.5]}
+            >
+              {sph(0.05, 14, 10)}
+              <meshBasicMaterial color="#4a1620" />
+            </mesh>
+            {open > 0.4 && (
+              <mesh
+                position={[0, -0.135 - open * 0.03, 0.27]}
+                scale={[0.8, 0.35, 0.4]}
+              >
+                {sph(0.05, 12, 8)}
+                <meshBasicMaterial color="#ff7a8a" />
+              </mesh>
+            )}
             {sweat && (
               <mesh
-                position={[0.24, 0.1 - ((frame % 24) / 24) * 0.25, 0.12]}
+                position={[0.26, 0.1 - ((frame % 24) / 24) * 0.25, 0.12]}
                 scale={[1, 1.5, 1]}
               >
-                <sphereGeometry args={[0.045, 8, 8]} />
+                {sph(0.045, 8, 8)}
                 <meshBasicMaterial color="#8fd3ff" />
               </mesh>
             )}
