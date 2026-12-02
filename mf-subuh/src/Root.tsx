@@ -1,3 +1,10 @@
+import {
+  INTRO_DUR,
+  LogoIntro,
+  LogoOutro,
+  LogoStill,
+  OUTRO_DUR,
+} from "./logo/Logo";
 import { CharSheet } from "./three/CharSheet";
 import { DuluVsSekarangPikto, PICTO_SCENES, PICTO_TOTAL } from "./picto";
 import { StylePictoFull1, StylePictoFull2 } from "./styles/Styles5";
@@ -191,6 +198,26 @@ export const RemotionRoot: React.FC = () => {
             {...base}
           />
         ))}
+      </Folder>
+      <Folder name="Logo">
+        <Composition
+          id="Logo-Intro"
+          component={LogoIntro}
+          durationInFrames={INTRO_DUR}
+          {...base}
+        />
+        <Composition
+          id="Logo-Outro"
+          component={LogoOutro}
+          durationInFrames={OUTRO_DUR}
+          {...base}
+        />
+        <Still
+          id="Logo-Check"
+          component={LogoStill}
+          width={1080}
+          height={1080}
+        />
       </Folder>
     </>
   );
