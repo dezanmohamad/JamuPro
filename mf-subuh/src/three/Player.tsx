@@ -37,6 +37,8 @@ export type PlayerProps = {
   shoes?: string;
   /** extra head scale (kids have big heads) */
   headScale?: number;
+  /** hide eyes, brows, nose, mouth (pictogram-like faceless look) */
+  faceless?: boolean;
 };
 
 // ---------------------------------------------------------------- toon look
@@ -126,6 +128,7 @@ export const Player: React.FC<PlayerProps> = ({
   hair = "#1d1510",
   shoes = "#1b1b1f",
   headScale = 1,
+  faceless = true,
 }) => {
   const frame = useCurrentFrame();
   const swing = Math.sin(walk) * 0.7 * walkAmt;
@@ -336,79 +339,87 @@ export const Player: React.FC<PlayerProps> = ({
                 outline={0.04}
               />
             )}
-            {/* eyes */}
-            {([-1, 1] as const).map((s) =>
-              eyesClosed ? (
-                <mesh
-                  key={s}
-                  position={[s * 0.1, 0.0, 0.272]}
-                  rotation={[0, 0, Math.PI]}
-                >
-                  <torusGeometry args={[0.045, 0.012, 6, 14, Math.PI]} />
-                  <meshBasicMaterial color="#1a1a1a" />
-                </mesh>
-              ) : (
-                <group key={s} position={[s * 0.1, 0.02, 0.25]}>
-                  <mesh scale={[0.85, 1.1, 0.5]}>
-                    {sph(0.068, 16, 12)}
-                    <meshBasicMaterial color="#ffffff" />
-                  </mesh>
+            {!faceless && (
+              <>
+                {/* eyes */}
+                {([-1, 1] as const).map((s) =>
+                  eyesClosed ? (
+                    <mesh
+                      key={s}
+                      position={[s * 0.1, 0.0, 0.272]}
+                      rotation={[0, 0, Math.PI]}
+                    >
+                      <torusGeometry args={[0.045, 0.012, 6, 14, Math.PI]} />
+                      <meshBasicMaterial color="#1a1a1a" />
+                    </mesh>
+                  ) : (
+                    <group key={s} position={[s * 0.1, 0.02, 0.25]}>
+                      <mesh scale={[0.85, 1.1, 0.5]}>
+                        {sph(0.068, 16, 12)}
+                        <meshBasicMaterial color="#ffffff" />
+                      </mesh>
+                      <mesh
+                        position={[s * -0.008, -0.005, 0.03]}
+                        scale={[1, 1.15, 0.6]}
+                      >
+                        {sph(0.04, 14, 10)}
+                        <meshBasicMaterial color="#17131c" />
+                      </mesh>
+                      <mesh position={[0.014, 0.022, 0.054]}>
+                        {sph(0.013, 8, 6)}
+                        <meshBasicMaterial color="#ffffff" />
+                      </mesh>
+                    </group>
+                  ),
+                )}
+                {/* brows */}
+                {([-1, 1] as const).map((s) => (
                   <mesh
-                    position={[s * -0.008, -0.005, 0.03]}
-                    scale={[1, 1.15, 0.6]}
+                    key={s}
+                    position={[s * 0.1, 0.12, 0.262]}
+                    rotation={[0, 0, s * (open > 0.6 ? -0.35 : 0.08)]}
                   >
-                    {sph(0.04, 14, 10)}
-                    <meshBasicMaterial color="#17131c" />
+                    <boxGeometry args={[0.085, 0.02, 0.02]} />
+                    <meshBasicMaterial color={darken(hair, 0.9)} />
                   </mesh>
-                  <mesh position={[0.014, 0.022, 0.054]}>
-                    {sph(0.013, 8, 6)}
-                    <meshBasicMaterial color="#ffffff" />
+                ))}
+                {/* nose + cheeks */}
+                <mesh position={[0, -0.045, 0.285]} scale={[1, 0.8, 0.8]}>
+                  {sph(0.03, 10, 8)}
+                  <Toon c={darken(skin, 0.88)} />
+                </mesh>
+                {([-1, 1] as const).map((s) => (
+                  <mesh
+                    key={s}
+                    position={[s * 0.17, -0.07, 0.225]}
+                    scale={[1, 0.6, 0.3]}
+                  >
+                    {sph(0.05, 12, 8)}
+                    <meshBasicMaterial
+                      color="#f08a8a"
+                      transparent
+                      opacity={0.45}
+                    />
                   </mesh>
-                </group>
-              ),
-            )}
-            {/* brows */}
-            {([-1, 1] as const).map((s) => (
-              <mesh
-                key={s}
-                position={[s * 0.1, 0.12, 0.262]}
-                rotation={[0, 0, s * (open > 0.6 ? -0.35 : 0.08)]}
-              >
-                <boxGeometry args={[0.085, 0.02, 0.02]} />
-                <meshBasicMaterial color={darken(hair, 0.9)} />
-              </mesh>
-            ))}
-            {/* nose + cheeks */}
-            <mesh position={[0, -0.045, 0.285]} scale={[1, 0.8, 0.8]}>
-              {sph(0.03, 10, 8)}
-              <Toon c={darken(skin, 0.88)} />
-            </mesh>
-            {([-1, 1] as const).map((s) => (
-              <mesh
-                key={s}
-                position={[s * 0.17, -0.07, 0.225]}
-                scale={[1, 0.6, 0.3]}
-              >
-                {sph(0.05, 12, 8)}
-                <meshBasicMaterial color="#f08a8a" transparent opacity={0.45} />
-              </mesh>
-            ))}
-            {/* mouth */}
-            <mesh
-              position={[0, -0.135, 0.262]}
-              scale={[1.15, 0.25 + open * 1.1, 0.5]}
-            >
-              {sph(0.05, 14, 10)}
-              <meshBasicMaterial color="#4a1620" />
-            </mesh>
-            {open > 0.4 && (
-              <mesh
-                position={[0, -0.135 - open * 0.03, 0.27]}
-                scale={[0.8, 0.35, 0.4]}
-              >
-                {sph(0.05, 12, 8)}
-                <meshBasicMaterial color="#ff7a8a" />
-              </mesh>
+                ))}
+                {/* mouth */}
+                <mesh
+                  position={[0, -0.135, 0.262]}
+                  scale={[1.15, 0.25 + open * 1.1, 0.5]}
+                >
+                  {sph(0.05, 14, 10)}
+                  <meshBasicMaterial color="#4a1620" />
+                </mesh>
+                {open > 0.4 && (
+                  <mesh
+                    position={[0, -0.135 - open * 0.03, 0.27]}
+                    scale={[0.8, 0.35, 0.4]}
+                  >
+                    {sph(0.05, 12, 8)}
+                    <meshBasicMaterial color="#ff7a8a" />
+                  </mesh>
+                )}
+              </>
             )}
             {sweat && (
               <mesh
