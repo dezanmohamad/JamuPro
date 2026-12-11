@@ -17,7 +17,10 @@ const CX = 540;
 const STAND_Y = GROUND - 40;
 
 /** a jersey on a mannequin stand, covered by a cloth that flutters and lifts a little */
-const CoveredJersey: React.FC<{ f: number; lift: number }> = ({ f, lift }) => {
+export const CoveredJersey: React.FC<{ f: number; lift: number }> = ({
+  f,
+  lift,
+}) => {
   const w1 = Math.sin(f * 0.13) * 10;
   const w2 = Math.sin(f * 0.17 + 1) * 12;
   const hem = STAND_Y - 120 - lift * 90;

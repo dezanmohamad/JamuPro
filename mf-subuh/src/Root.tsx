@@ -1,3 +1,4 @@
+import { JerseyRahasia, RAHASIA_TOTAL } from "./jersey/Rahasia";
 import { JerseyPolosan, POLOSAN_SCENES, POLOSAN_TOTAL } from "./jersey/Polosan";
 import { JerseyTeaser1, TEASER1_DUR } from "./jersey/Teaser";
 import {
@@ -330,6 +331,12 @@ export const RemotionRoot: React.FC = () => {
           />
         ))}
       </Folder>
+      <Composition
+        id="Jersey-Rahasia"
+        component={JerseyRahasia}
+        durationInFrames={RAHASIA_TOTAL}
+        {...base}
+      />
     </>
   );
 };
