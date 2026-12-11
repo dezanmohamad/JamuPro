@@ -1,3 +1,4 @@
+import { JerseyTeaser1, TEASER1_DUR } from "./jersey/Teaser";
 import {
   Gorengan100,
   GORENGAN_SCENES,
@@ -305,6 +306,12 @@ export const RemotionRoot: React.FC = () => {
           />
         ))}
       </Folder>
+      <Composition
+        id="Jersey-Teaser1"
+        component={JerseyTeaser1}
+        durationInFrames={TEASER1_DUR}
+        {...base}
+      />
     </>
   );
 };
