@@ -1,3 +1,4 @@
+import { ChibiSheet } from "./chibi/Sheet";
 import { SemiA, SemiB, SemiC } from "./styles/Semi3D";
 import {
   INTRO_DUR,
@@ -192,6 +193,12 @@ export const RemotionRoot: React.FC = () => {
         <Still
           id="Semi-C-Isometrik"
           component={SemiC}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Chibi-Sheet"
+          component={ChibiSheet}
           width={1080}
           height={1920}
         />
