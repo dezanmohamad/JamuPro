@@ -8,7 +8,6 @@ import {
   useCurrentFrame,
 } from "remotion";
 import { CL, pop } from "../lib/anim";
-import { LogoIntro, LogoOutro, INTRO_DUR, OUTRO_DUR } from "../logo/Logo";
 import {
   Chibi,
   ChibiDefs,
@@ -1024,14 +1023,12 @@ const S6Penutup: React.FC = () => {
 
 // ================================================================== full video
 export const GAYA_SCENES = [
-  { id: "G0-Intro", C: LogoIntro, dur: INTRO_DUR },
   { id: "G1-Judul", C: S1Title, dur: T1 },
   { id: "G2-Persiapan", C: S2Persiapan, dur: T2 },
   { id: "G3-Pemanasan", C: S3Pemanasan, dur: T3 },
   { id: "G4-Aksi", C: S4Aksi, dur: T4 },
   { id: "G5-Foto", C: S5Foto, dur: T5 },
   { id: "G6-Penutup", C: S6Penutup, dur: T6 },
-  { id: "G7-Outro", C: LogoOutro, dur: OUTRO_DUR },
 ];
 export const GAYA_TOTAL = GAYA_SCENES.reduce((a, s) => a + s.dur, 0);
 
