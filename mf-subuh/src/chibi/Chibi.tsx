@@ -50,7 +50,13 @@ export const POSES: Record<string, ChibiPose> = {
     lean: 4,
   },
   point: { armL: [12, 10], armR: [95, 0], legL: [6, 0], legR: [6, 0] },
-  run: { armL: [35, 75], armR: [20, 95], legL: [8, 0], legR: [40, 110], lean: 6 },
+  run: {
+    armL: [35, 75],
+    armR: [20, 95],
+    legL: [8, 0],
+    legR: [40, 110],
+    lean: 6,
+  },
   tired: {
     armL: [-20, 40],
     armR: [-20, 40],
@@ -63,13 +69,13 @@ export const POSES: Record<string, ChibiPose> = {
 };
 
 // ------------------------------------------------------------------ colour helpers
-const mix = (hex: string, k: number) => {
+export const mix = (hex: string, k: number) => {
   const c = new THREE.Color(hex);
   if (k > 0) c.lerp(new THREE.Color("#ffffff"), k);
   else c.multiplyScalar(1 + k);
   return `#${c.getHexString()}`;
 };
-const gid = (hex: string) => `g${hex.replace("#", "")}`;
+export const gid = (hex: string) => `g${hex.replace("#", "")}`;
 
 /** one vertical-ish gradient per colour used: light top-left, darker bottom-right */
 export const ChibiDefs: React.FC<{ colors: string[] }> = ({ colors }) => (
@@ -99,8 +105,8 @@ export const kitColors = (k: ChibiKit) => [
   mix(k.skin, -0.12),
 ];
 
-const OUT = "#1f1a2e";
-const LW = 3.5;
+export const OUT = "#1f1a2e";
+export const LW = 3.5;
 
 // ------------------------------------------------------------------ parts
 const Limb: React.FC<{
@@ -246,9 +252,7 @@ export const Chibi: React.FC<{
         sleeve={{ len: 52, fill: kit.shirt, trim: kit.trim }}
       >
         <g transform={`rotate(${side * bend})`}>
-          <Limb
-            len={44}
-            w={limbW} fill={kit.skin}>
+          <Limb len={44} w={limbW} fill={kit.skin}>
             <circle
               cx={0}
               cy={8}

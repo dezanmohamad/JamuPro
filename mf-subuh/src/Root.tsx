@@ -1,3 +1,4 @@
+import { BgFutsal, BgKampung, BgMasjid, PropsSheet } from "./chibi/Sets";
 import { ChibiSheet } from "./chibi/Sheet";
 import { SemiA, SemiB, SemiC } from "./styles/Semi3D";
 import {
@@ -199,6 +200,30 @@ export const RemotionRoot: React.FC = () => {
         <Still
           id="Chibi-Sheet"
           component={ChibiSheet}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Chibi-Props"
+          component={PropsSheet}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Chibi-BG-Futsal"
+          component={BgFutsal}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Chibi-BG-Kampung"
+          component={BgKampung}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Chibi-BG-Masjid"
+          component={BgMasjid}
           width={1080}
           height={1920}
         />
