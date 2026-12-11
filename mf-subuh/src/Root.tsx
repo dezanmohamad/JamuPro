@@ -1,3 +1,4 @@
+import { SemiA, SemiB, SemiC } from "./styles/Semi3D";
 import {
   INTRO_DUR,
   LogoIntro,
@@ -178,6 +179,19 @@ export const RemotionRoot: React.FC = () => {
         <Still
           id="CharSheet"
           component={CharSheet}
+          width={1080}
+          height={1920}
+        />
+        <Still id="Semi-A-Pikto" component={SemiA} width={1080} height={1920} />
+        <Still
+          id="Semi-B-Papercut"
+          component={SemiB}
+          width={1080}
+          height={1920}
+        />
+        <Still
+          id="Semi-C-Isometrik"
+          component={SemiC}
           width={1080}
           height={1920}
         />
