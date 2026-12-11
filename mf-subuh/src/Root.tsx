@@ -1,3 +1,4 @@
+import { FunFootballGaya, GAYA_SCENES, GAYA_TOTAL } from "./gaya/Gaya";
 import { BgFutsal, BgKampung, BgMasjid, PropsSheet } from "./chibi/Sets";
 import { ChibiSheet } from "./chibi/Sheet";
 import { SemiA, SemiB, SemiC } from "./styles/Semi3D";
@@ -264,6 +265,23 @@ export const RemotionRoot: React.FC = () => {
           width={1080}
           height={1080}
         />
+      </Folder>
+      <Composition
+        id="FunFootballGaya"
+        component={FunFootballGaya}
+        durationInFrames={GAYA_TOTAL}
+        {...base}
+      />
+      <Folder name="GayaScenes">
+        {GAYA_SCENES.map(({ id, C, dur }) => (
+          <Composition
+            key={id}
+            id={id}
+            component={C}
+            durationInFrames={dur}
+            {...base}
+          />
+        ))}
       </Folder>
     </>
   );
