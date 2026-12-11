@@ -37,19 +37,19 @@ import {
   TumblerP,
 } from "../chibi/Props";
 
-const W = 1080;
-const H = 1920;
-const GROUND = 1560;
+export const W = 1080;
+export const H = 1920;
+export const GROUND = 1560;
 
 // ------------------------------------------------------------------ cast
-const HERO_BASE: ChibiKit = { ...kitMF(10, "#e0ac69"), boots: C.dark };
-const HERO_STYLED: ChibiKit = { ...HERO_BASE, boots: C.neon, socks: C.blue };
-const MATES: { kit: ChibiKit; hair: Hair; build?: "belly" | "slim" }[] = [
+export const HERO_BASE: ChibiKit = { ...kitMF(10, "#e0ac69"), boots: C.dark };
+export const HERO_STYLED: ChibiKit = { ...HERO_BASE, boots: C.neon, socks: C.blue };
+export const MATES: { kit: ChibiKit; hair: Hair; build?: "belly" | "slim" }[] = [
   { kit: kitMF(7, "#a86b3c"), hair: "curly", build: "slim" },
   { kit: kitMF(4, "#d49a5d", "#6b665f"), hair: "peci", build: "belly" },
   { kit: kitMF(9, "#c68642"), hair: "short" },
 ];
-const COLORS = [
+export const COLORS = [
   ...PALETTE,
   ...kitColors(HERO_BASE),
   ...kitColors(HERO_STYLED),
@@ -58,7 +58,7 @@ const COLORS = [
   mix(C.red, -0.2),
 ];
 
-const lerpPose = (a: ChibiPose, b: ChibiPose, t: number): ChibiPose => {
+export const lerpPose = (a: ChibiPose, b: ChibiPose, t: number): ChibiPose => {
   const l = (x: [number, number], y: [number, number]): [number, number] => [
     x[0] + (y[0] - x[0]) * t,
     x[1] + (y[1] - x[1]) * t,
@@ -101,7 +101,7 @@ const KNEEL: ChibiPose = {
 };
 
 /** head-mounted headband, drawn on top of a chibi standing at (x, y) with scale s */
-const Headband: React.FC<{
+export const Headband: React.FC<{
   x: number;
   y: number;
   s: number;
@@ -143,7 +143,7 @@ const Headband: React.FC<{
   );
 };
 
-const Sparkle: React.FC<{ x: number; y: number; s?: number; o?: number }> = ({
+export const Sparkle: React.FC<{ x: number; y: number; s?: number; o?: number }> = ({
   x,
   y,
   s = 1,
@@ -159,9 +159,9 @@ const Sparkle: React.FC<{ x: number; y: number; s?: number; o?: number }> = ({
 );
 
 // ------------------------------------------------------------------ futsal set (background only)
-const Defs: React.FC = () => (
+export const Defs: React.FC<{ extra?: string[] }> = ({ extra = [] }) => (
   <>
-    <ChibiDefs colors={COLORS} />
+    <ChibiDefs colors={[...COLORS, ...extra]} />
     <defs>
       {PECI_DEF}
       <filter id="dofG">
@@ -195,7 +195,7 @@ const Defs: React.FC = () => (
   </>
 );
 
-const FutsalSet: React.FC<{ blur?: boolean }> = ({ blur }) => (
+export const FutsalSet: React.FC<{ blur?: boolean }> = ({ blur }) => (
   <g filter={blur ? "url(#dofBig)" : undefined}>
     <rect x={-400} y={-200} width={1880} height={2400} fill="url(#nightG)" />
     <Stars />
@@ -289,7 +289,7 @@ const FutsalSet: React.FC<{ blur?: boolean }> = ({ blur }) => (
 );
 
 /** 2D camera: zoom z around a focus point (fx, fy) */
-const Cam: React.FC<{
+export const Cam: React.FC<{
   z: number;
   fx: number;
   fy: number;
@@ -301,7 +301,7 @@ const Cam: React.FC<{
 );
 
 // ------------------------------------------------------------------ overlays (HTML)
-const BigText: React.FC<{
+export const BigText: React.FC<{
   f: number;
   at: number;
   lines: { t: string; color?: string; size?: number }[];
@@ -338,7 +338,7 @@ const BigText: React.FC<{
   </div>
 );
 
-const Meter: React.FC<{
+export const Meter: React.FC<{
   label: string;
   value: number;
   color: string;
@@ -397,7 +397,7 @@ const Meter: React.FC<{
   );
 };
 
-const Callout: React.FC<{
+export const Callout: React.FC<{
   f: number;
   at: number;
   text: string;
@@ -428,7 +428,7 @@ const Callout: React.FC<{
     </div>
   );
 
-const Flash: React.FC<{ f: number; at: number[] }> = ({ f, at }) => {
+export const Flash: React.FC<{ f: number; at: number[] }> = ({ f, at }) => {
   const o = Math.max(
     0,
     ...at.map((a) => interpolate(f, [a, a + 2, a + 8], [0, 0.85, 0], CL)),
@@ -436,7 +436,7 @@ const Flash: React.FC<{ f: number; at: number[] }> = ({ f, at }) => {
   return <AbsoluteFill style={{ background: "#fff", opacity: o }} />;
 };
 
-const Swipe: React.FC<{ f: number }> = ({ f }) => (
+export const Swipe: React.FC<{ f: number }> = ({ f }) => (
   <AbsoluteFill
     style={{
       background: "#fff",

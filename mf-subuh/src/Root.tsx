@@ -1,3 +1,8 @@
+import {
+  Gorengan100,
+  GORENGAN_SCENES,
+  GORENGAN_TOTAL,
+} from "./gorengan/Gorengan";
 import { FunFootballGaya, GAYA_SCENES, GAYA_TOTAL } from "./gaya/Gaya";
 import { BgFutsal, BgKampung, BgMasjid, PropsSheet } from "./chibi/Sets";
 import { ChibiSheet } from "./chibi/Sheet";
@@ -274,6 +279,23 @@ export const RemotionRoot: React.FC = () => {
       />
       <Folder name="GayaScenes">
         {GAYA_SCENES.map(({ id, C, dur }) => (
+          <Composition
+            key={id}
+            id={id}
+            component={C}
+            durationInFrames={dur}
+            {...base}
+          />
+        ))}
+      </Folder>
+      <Composition
+        id="Gorengan100"
+        component={Gorengan100}
+        durationInFrames={GORENGAN_TOTAL}
+        {...base}
+      />
+      <Folder name="GorenganScenes">
+        {GORENGAN_SCENES.map(({ id, C, dur }) => (
           <Composition
             key={id}
             id={id}
