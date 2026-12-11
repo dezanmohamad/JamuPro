@@ -1,3 +1,4 @@
+import { JerseyPolosan, POLOSAN_SCENES, POLOSAN_TOTAL } from "./jersey/Polosan";
 import { JerseyTeaser1, TEASER1_DUR } from "./jersey/Teaser";
 import {
   Gorengan100,
@@ -312,6 +313,23 @@ export const RemotionRoot: React.FC = () => {
         durationInFrames={TEASER1_DUR}
         {...base}
       />
+      <Composition
+        id="Jersey-Polosan"
+        component={JerseyPolosan}
+        durationInFrames={POLOSAN_TOTAL}
+        {...base}
+      />
+      <Folder name="PolosanScenes">
+        {POLOSAN_SCENES.map(({ id, C, dur }) => (
+          <Composition
+            key={id}
+            id={id}
+            component={C}
+            durationInFrames={dur}
+            {...base}
+          />
+        ))}
+      </Folder>
     </>
   );
 };

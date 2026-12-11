@@ -144,10 +144,7 @@ export const JerseyTeaser1: React.FC = () => {
           <mask id="darkMask">
             <rect width={W} height={H} fill="#fff" />
             {light1 > 0 && (
-              <ellipse cx={CX}
-                cy={1060}
-                rx={380}
-                ry={680} fill="url(#spotG)" />
+              <ellipse cx={CX} cy={1060} rx={380} ry={680} fill="url(#spotG)" />
             )}
           </mask>
         </defs>
