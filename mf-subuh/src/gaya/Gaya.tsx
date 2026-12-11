@@ -187,6 +187,19 @@ export const Defs: React.FC<{ extra?: string[] }> = ({ extra = [] }) => (
         <stop offset="0%" stopColor="#070d26" />
         <stop offset="100%" stopColor="#2a3b78" />
       </linearGradient>
+      <linearGradient id="morningG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#6fc3ff" />
+        <stop offset="100%" stopColor="#e6f6ff" />
+      </linearGradient>
+      <linearGradient id="eveningG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="#ff8a5a" />
+        <stop offset="100%" stopColor="#ffd9a0" />
+      </linearGradient>
+      <radialGradient id="sunG">
+        <stop offset="0%" stopColor="#fffbe6" />
+        <stop offset="55%" stopColor="#fff0b0" />
+        <stop offset="100%" stopColor="rgba(255,240,176,0)" />
+      </radialGradient>
       <linearGradient id="courtG" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0%" stopColor="#1e7a50" />
         <stop offset="100%" stopColor="#34ac6c" />
@@ -195,11 +208,14 @@ export const Defs: React.FC<{ extra?: string[] }> = ({ extra = [] }) => (
   </>
 );
 
-export const FutsalSet: React.FC<{ blur?: boolean }> = ({ blur }) => (
+export type TimeOfDay = "night" | "morning" | "evening";
+export const FutsalSet: React.FC<{ blur?: boolean; time?: TimeOfDay }> = ({ blur, time = "night" }) => (
   <g filter={blur ? "url(#dofBig)" : undefined}>
-    <rect x={-400} y={-200} width={1880} height={2400} fill="url(#nightG)" />
-    <Stars />
-    <path d="M880 230 a60 60 0 1 0 0.1 0 a46 46 0 1 1 -0.1 0" fill="#fff3c4" />
+    <rect x={-400} y={-200} width={1880} height={2400} fill={time === "night" ? "url(#nightG)" : time === "morning" ? "url(#morningG)" : "url(#eveningG)"} />
+    {time === "night" && <Stars />}
+    {time === "night" && <path d="M880 230 a60 60 0 1 0 0.1 0 a46 46 0 1 1 -0.1 0" fill="#fff3c4" />}
+    {time === "morning" && <circle cx={820} cy={280} r={200} fill="url(#sunG)" />}
+    {time === "evening" && <circle cx={760} cy={560} r={300} fill="url(#sunG)" />}
     <g filter="url(#dofG)">
       {[
         [-220, 200, 460],
@@ -212,7 +228,7 @@ export const FutsalSet: React.FC<{ blur?: boolean }> = ({ blur }) => (
         [1100, 200, 420],
       ].map(([x, w, h], i) => (
         <g key={i}>
-          <rect x={x} y={900 - h} width={w} height={h} fill="#1a2550" />
+          <rect x={x} y={900 - h} width={w} height={h} fill={time === "night" ? "#1a2550" : time === "morning" ? "#9db3d8" : "#7a5a7e"} />
           {Array.from({ length: 20 }).map((_, k) => (
             <rect
               key={k}
@@ -220,13 +236,13 @@ export const FutsalSet: React.FC<{ blur?: boolean }> = ({ blur }) => (
               y={900 - h + 26 + Math.floor(k / 4) * 60}
               width={20}
               height={28}
-              fill={random(`gw${i}-${k}`) < 0.5 ? "#ffd98a" : "#2b3766"}
+              fill={time === "night" ? (random(`gw${i}-${k}`) < 0.5 ? "#ffd98a" : "#2b3766") : time === "morning" ? "#cfe0f5" : random(`gw${i}-${k}`) < 0.25 ? "#ffd98a" : "#8f7392"}
             />
           ))}
         </g>
       ))}
     </g>
-    <Mosque x={170} base={900} s={0.8} dome={C.blue} lit />
+    <Mosque x={170} base={900} s={0.8} dome={C.blue} lit={time !== "morning"} />
     <rect x={-400} y={640} width={1880} height={340} fill="url(#fenceG)" />
     {[-240, 60, 360, 660, 960, 1260].map((x) => (
       <rect
@@ -251,16 +267,18 @@ export const FutsalSet: React.FC<{ blur?: boolean }> = ({ blur }) => (
       strokeWidth={2.5}
     />
     <g transform="translate(760 780)">
-      <ScoreP a="MF" b="LWN" time="20:05" />
+      <ScoreP a="MF" b="LWN" time={time === "night" ? "20:05" : time === "morning" ? "06:15" : "16:30"} />
     </g>
     {[40, 1040].map((x) => (
       <g key={x}>
-        <polygon
-          points={`${x},420 ${x - 320},1500 ${x + 320},1500`}
-          fill="rgba(255,250,215,0.06)"
-        />
+        {time === "night" && (
+          <polygon
+            points={`${x},420 ${x - 320},1500 ${x + 320},1500`}
+            fill="rgba(255,250,215,0.06)"
+          />
+        )}
         <g transform={`translate(${x} 980)`}>
-          <FloodP h={560} />
+          <FloodP h={560} on={time === "night"} />
         </g>
       </g>
     ))}

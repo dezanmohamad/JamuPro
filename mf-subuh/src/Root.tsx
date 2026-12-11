@@ -1,3 +1,5 @@
+import { MainPagiSoreMalam, WAKTU_SCENES, WAKTU_TOTAL } from "./waktu/Waktu";
+import { PitchTest } from "./waktu/PitchTest";
 import { JerseyRahasia, RAHASIA_TOTAL } from "./jersey/Rahasia";
 import { JerseyPolosan, POLOSAN_SCENES, POLOSAN_TOTAL } from "./jersey/Polosan";
 import { JerseyTeaser1, TEASER1_DUR } from "./jersey/Teaser";
@@ -337,6 +339,31 @@ export const RemotionRoot: React.FC = () => {
         durationInFrames={RAHASIA_TOTAL}
         {...base}
       />
+      <Still
+        id="Pitch-Pagi"
+        component={PitchTest}
+        width={1080}
+        height={1920}
+        defaultProps={{ time: "morning" as const }}
+      />
+      <Still
+        id="Pitch-Sore"
+        component={PitchTest}
+        width={1080}
+        height={1920}
+        defaultProps={{ time: "evening" as const }}
+      />
+      <Still
+        id="Pitch-Malam"
+        component={PitchTest}
+        width={1080}
+        height={1920}
+        defaultProps={{ time: "night" as const }}
+      />
+      <Composition id="Main-Pagi-Sore-Malam" component={MainPagiSoreMalam} durationInFrames={WAKTU_TOTAL} fps={30} width={1080} height={1920} />
+      {WAKTU_SCENES.map((s) => (
+        <Composition key={s.id} id={s.id} component={s.C} durationInFrames={s.dur} fps={30} width={1080} height={1920} />
+      ))}
     </>
   );
 };
