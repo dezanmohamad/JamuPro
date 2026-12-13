@@ -1,3 +1,4 @@
+import { JerseyThumb } from "./jersey/Thumb";
 import { MainPagiSoreMalam, WAKTU_SCENES, WAKTU_TOTAL } from "./waktu/Waktu";
 import { PitchTest } from "./waktu/PitchTest";
 import { JerseyRahasia, RAHASIA_TOTAL } from "./jersey/Rahasia";
@@ -364,6 +365,7 @@ export const RemotionRoot: React.FC = () => {
       {WAKTU_SCENES.map((s) => (
         <Composition key={s.id} id={s.id} component={s.C} durationInFrames={s.dur} fps={30} width={1080} height={1920} />
       ))}
+      <Still id="Thumb-Jersey-Rahasia" component={JerseyThumb} width={1080} height={1920} />
     </>
   );
 };

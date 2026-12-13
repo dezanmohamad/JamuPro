@@ -17,7 +17,7 @@ import { CoveredJersey } from "./Teaser";
 const CX = 540;
 const STAND_Y = GROUND - 40;
 
-const DarkStage: React.FC<{
+export const DarkStage: React.FC<{
   f: number;
   z: number;
   spot?: boolean;
