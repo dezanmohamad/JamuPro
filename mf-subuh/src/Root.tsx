@@ -1,3 +1,4 @@
+import { BOCORAN_SCENES, BOCORAN_TOTAL, JerseyBocoran } from "./jersey/Bocoran";
 import { JerseyThumb } from "./jersey/Thumb";
 import { MainPagiSoreMalam, WAKTU_SCENES, WAKTU_TOTAL } from "./waktu/Waktu";
 import { PitchTest } from "./waktu/PitchTest";
@@ -366,6 +367,10 @@ export const RemotionRoot: React.FC = () => {
         <Composition key={s.id} id={s.id} component={s.C} durationInFrames={s.dur} fps={30} width={1080} height={1920} />
       ))}
       <Still id="Thumb-Jersey-Rahasia" component={JerseyThumb} width={1080} height={1920} />
+      <Composition id="Jersey-Bocoran" component={JerseyBocoran} durationInFrames={BOCORAN_TOTAL} fps={30} width={1080} height={1920} />
+      {BOCORAN_SCENES.map((s) => (
+        <Composition key={s.id} id={s.id} component={s.C} durationInFrames={s.dur} fps={30} width={1080} height={1920} />
+      ))}
     </>
   );
 };

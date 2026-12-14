@@ -25,7 +25,9 @@ import {
 import { CAST, SERIES_COLORS } from "../series/Engine";
 
 /** jersey colour of the special plain edition (change here if the real one differs) */
-export const PLAIN = { body: "#1f63e0", trim: "#3f7ff0" };
+export const PLAIN = { body: "#1c1c24", trim: "#ffffff" };
+/** collar: dark band with white and burgundy accent lines */
+export const COLLAR = { base: "#0d0d12", line1: "#ffffff", line2: "#8a1c3a" };
 const PLAIN_TRIM = PLAIN.trim;
 const EXTRA = [...SERIES_COLORS, PLAIN.body, PLAIN_TRIM, mix(PLAIN.body, -0.2)];
 const plainKit = (k: ChibiKit): ChibiKit => ({
@@ -40,7 +42,7 @@ const CX = 540;
 const STAND_Y = GROUND - 40;
 
 /** the plain jersey on a mannequin, front view */
-const JerseyFront: React.FC<{ x: number; y: number; s?: number }> = ({
+export const JerseyFront: React.FC<{ x: number; y: number; s?: number }> = ({
   x,
   y,
   s = 1,
@@ -53,13 +55,11 @@ const JerseyFront: React.FC<{ x: number; y: number; s?: number }> = ({
       strokeWidth={5}
       strokeLinejoin="round"
     />
-    <path
-      d="M-48 -194 Q0 -130 48 -194"
-      fill="none"
-      stroke="#ffffff"
-      strokeWidth={12}
-      strokeLinecap="round"
-    />
+    {/* dark collar with thin white + burgundy accent lines */}
+    <path d="M-48 -194 Q0 -130 48 -194" fill="none" stroke={OUT} strokeWidth={26} strokeLinecap="round" />
+    <path d="M-48 -194 Q0 -130 48 -194" fill="none" stroke={COLLAR.base} strokeWidth={20} strokeLinecap="round" />
+    <path d="M-46 -198 Q0 -134 46 -198" fill="none" stroke={COLLAR.line1} strokeWidth={4} strokeLinecap="round" />
+    <path d="M-46 -190 Q0 -126 46 -190" fill="none" stroke={COLLAR.line2} strokeWidth={4} strokeLinecap="round" />
     <path
       d="M-196 -66 L-128 -46 M196 -66 L128 -46"
       stroke="#ffffff"
